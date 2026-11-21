@@ -208,6 +208,7 @@ dialog p{margin:0 0 10px}
   <p>מה שמילאת נשמר רק בדפדפן של המכשיר הזה, ולא נשלח לאף מקום. אפשר לחזור אליו מהרשימה "טפסים שמולאו" ולהמשיך.</p>
   <p>הטופס יישמר כאן <b><span id="keepDays"></span> יום</b> מהעריכה האחרונה, ואז יימחק אוטומטית. כדי לשמור אותו לאורך זמן – "שמירה כ-PDF".</p>
   <p class="muted">במחשב משותף: מי שייכנס לאתר מהדפדפן הזה יראה את הטופס. אפשר למחוק אותו עכשיו.</p>
+  <div class="row" id="leaveCompanions" style="margin-bottom:12px"></div>
   <div class="row">
     <button class="btn" data-act="leaveOk">הבנתי, יציאה</button>
     <button class="btn ghost" data-act="stay">המשך מילוי</button>
@@ -231,19 +232,18 @@ const FORMS = [{
   id: 'clalit-ganenet-3-6',
   title: 'שאלון לגננת/מטפלת לילדים בני 3-6',
   source: 'כללית – היחידה להתפתחות הילד, מחוז הצפון',
-  tags: ['גננת','מטפלת','התפתחות הילד','קשב וריכוז','קונרס','DSM'],
+  tags: ['גננת','מטפלת','התפתחות הילד'],
+  companions: [{id:'clalit-attention', label:'שאלון קשב וריכוז'}],
   sub: 'השאלון מנוסח בלשון זכר אך מיועד גם לבנים וגם לבנות',
   intro: ['לכבוד הגננת/המטפלת,',
     'על מנת לקבל התרשמות מלאה על הילד אשר הופנה אלינו להערכה, ולשם קביעת החלטות טיפוליות, חשובה לנו מאוד חוות דעתך. נודה לך על מילוי השאלון תוך כדי תאור תפקודו של הילד בכל סעיף.',
     'אנא מלאי את השאלון במלואו, יש למלא את הטפסים בכתב גדול וברור ובעט בלבד.',
     'במידה והשאלה אינה רלוונטית לגיל הילד, אנא צייני זאת.'],
-  partial: 'הטופס מלא: 8 עמודים, כולל שאלון הקשב והריכוז (עמודים 7–8). החלקים "לשימוש משרד" בעמודים 7–8 נשארים ריקים.',
+  partial: 'שאלון הקשב והריכוז (קונרס ו-DSM-IV) הוא טופס נפרד של כללית: אפשר למלא אותו לבד או לצד הטופס הזה, והוא יורד כקובץ PDF משלו.',
   /* מיקום כל שדה על דפי הסריקה, באחוזים מגודל העמוד: [עמוד, x, y, רוחב, גובה, אפשרויות].
      lh = גובה שורה (לשדה רב-שורתי), indent = הזחת השורה הראשונה (כשהתשובה מתחילה אחרי השאלה). */
   scan: {
-    dir: 'scans/clalit-ganenet-3-6/', pages: ['p1.png','p2.png','p3.png','p4.png','p5.png','p6.png','p7.png','p8.png'], blank: 'blank.pdf',
-    // שדות שמודפסים שוב בחלק "קשב וריכוז" (עמודים 7–8) ונלקחים מהפרטים שבעמוד 1
-    alias: {c_name:'childName', c_tz:'childTz', c_birth:'birth', c_date:'fillDate'},
+    dir: 'scans/clalit-ganenet-3-6/', pages: ['p1.png','p2.png','p3.png','p4.png','p5.png','p6.png'], blank: 'blank.pdf',
     f: {
       childName:[1,65.8,34.4,12.6,1.9], age:[1,53.4,34.4,7.2,1.9], fillDate:[1,18.2,34.4,17.8,1.9],
       childTz:[1,53.4,36.5,28.8,1.9], birth:[1,18.2,36.5,23.3,1.9],
@@ -277,17 +277,12 @@ const FORMS = [{
       attnMore:[6,10.3,35.75,79,1.95],
       summary:[6,10,46.98,84.5,21.1,{lh:2.11}],
       remarks:[6,12.3,76.55,75.5,1.95],
-      c_date:[7,18,11.5,15.5,1.9], c_name:[7,67,19.5,16.5,1.9], c_tz:[7,48.5,19.5,14.7,1.9], c_birth:[7,30.5,19.5,11,1.9], c_class:[7,15.5,19.5,9.6,1.9],
-      c_filler:[8,40,64.4,37.5,1.9],
     },
     picks: {
       fields: {'רופא התפתחותי':[1, 79.09, 64.32, 14.11, 2.08],'פיזיותרפיה':[1, 69.69, 64.32, 10.21, 2.08],'קלינאות-תקשורת':[1, 54.14, 64.32, 15.46, 2.08],'ריפוי-בעיסוק':[1, 42.33, 64.32, 11.97, 2.08],'פסיכולוגיה':[1, 32.11, 64.32, 10.29, 2.08],'אחר':[1, 27.34, 64.32, 4.87, 2.08]},
       mood: {'עליז ושמח':[2, 83.18, 18.26, 8.92, 1.97],'מצב רוח נוח':[2, 73.55, 18.26, 10.17, 1.97],'מגיע בשמחה לגן':[2, 60.97, 18.26, 13.1, 1.97],'נפרד בקלות':[2, 51.72, 18.26, 9.79, 1.97],'משתף פעולה':[2, 41.71, 18.26, 10.54, 1.97],'שינויים קיצוניים במצב הרוח':[2, 70.07, 20.36, 22.03, 1.97],'עצוב או מדוכדך':[2, 58, 20.36, 12.6, 1.97],'מתקשה להיפרד בבוקר':[2, 40.51, 20.36, 17.65, 1.97],'מרבה לבכות':[2, 30.77, 20.36, 10.27, 1.97],'מוצץ אצבע או מוצץ':[2, 76.84, 22.26, 15.26, 1.97],'עקשן':[2, 72.15, 22.26, 5.23, 1.97],'נמצא בחוסר שקט':[2, 58.58, 22.26, 14.11, 1.97],'מגלה פחדים וחרדות':[2, 43.09, 22.26, 16.02, 1.97],'ביישן':[2, 38.25, 22.26, 5.36, 1.97]},
       articLetters: {'ב':[4, 32.17, 75.38, 1.28, 1.82],'ג':[4, 30.88, 75.38, 1.07, 1.82],'ד':[4, 29.37, 75.38, 1.29, 1.82],'ו':[4, 28.09, 75.38, 1.06, 1.82],'ז':[4, 26.8, 75.38, 1.07, 1.82],'ח':[4, 25.08, 75.38, 1.51, 1.82],'ט':[4, 23.35, 75.38, 1.51, 1.82],'כ':[4, 21.84, 75.38, 1.29, 1.82],'ל':[4, 20.33, 75.38, 1.29, 1.82],'מ':[4, 18.61, 75.38, 1.51, 1.82],'נ':[4, 17.32, 75.38, 1.07, 1.82],'ס':[4, 15.59, 75.38, 1.51, 1.82],'פ':[4, 14.08, 75.38, 1.29, 1.82],'צ':[4, 32.17, 77.38, 1.29, 1.82],'ק':[4, 30.44, 77.38, 1.51, 1.82],'ר':[4, 28.93, 77.38, 1.29, 1.82],'ש':[4, 27.2, 77.38, 1.51, 1.82],'ת':[4, 25.5, 77.38, 1.49, 1.82]},
       nextYear: {'גן':[6, 58.32, 73.06, 2.69, 1.97],'גן משולב':[6, 51.08, 73.06, 7.77, 1.97],'גן טיפולי':[6, 43.69, 73.06, 7.92, 1.97],'אחר':[6, 39.64, 73.06, 4.59, 1.97]},
-      c_repeat: {'כן':[7, 85.41, 21.47, 2.84, 1.89],'לא':[7, 83.01, 21.47, 3.33, 1.89]},
-      c_meds: {'כן':[7, 49.7, 21.47, 2.84, 1.89],'לא':[7, 47.31, 21.47, 3.33, 1.89]},
-      c_who: {'אם':[7, 28.11, 21.47, 3.54, 1.89],'אב':[7, 25.37, 21.47, 3.32, 1.89],'מורה':[7, 21.01, 21.47, 4.95, 1.89],'אחר':[7, 17.21, 21.47, 4.39, 1.89]},
     },
     grids: {
       indep: {p:2, cols:[46.2,34.5,22.7], rows:[[39.3,41.3],[41.3,43.4],[43.4,45.6]]},
@@ -301,10 +296,6 @@ const FORMS = [{
       social:{p:5, cols:[45.7,32.8,19.9], rows:[[15.9,18.1],[18.1,20.1],[20.1,22.1],[22.1,24.2],[24.2,26.4],[26.4,28.5],[28.5,30.6],[30.6,32.7],[32.7,34.9],[34.9,37],[37,39.2],[39.2,41.5]]},
       play:  {p:5, cols:[55,43.05,31,18.9], rows:[[59.1,61.3],[61.3,63.4],[63.4,65.6],[65.6,67.7],[67.7,69.8],[69.8,71.9]]},
       attn:  {p:6, cols:[60,49.2,38.5], rows:[[20.2,22.5],[22.5,24.8],[24.8,27.1],[27.1,29.3],[29.3,31.7],[31.7,34.1]]},
-      conners:{p:7, cols:[39.95,33.75,27.6,21.6], rows:[[29.1,30.8],[30.8,32.5],[32.5,34.2],[34.2,35.9],[35.9,37.7],[37.7,39.3],[39.3,42.6],[42.6,44.2],[44.2,45.9],[45.9,47.5]]},
-      dsmA:  {p:7, cols:[42.15,35.9,29.55,23.7], rows:[[58.6,63.4],[63.4,65.2],[65.2,66.9],[66.9,70.3],[70.3,73.7],[73.7,77],[77,80.3],[80.3,85.1],[85.1,88.5]]},
-      dsmH:  {p:8, cols:[43.35,36.95,30.35,24.15], rows:[[19.6,22.8],[22.8,24.4],[24.4,26.1],[26.1,27.7],[27.7,29.4],[29.4,31.1]]},
-      dsmI:  {p:8, cols:[43.35,36.95,30.35,24.15], rows:[[39.2,40.8],[40.8,42.5],[42.5,44.1]]},
     },
   },
   blocks: [
@@ -406,10 +397,40 @@ const FORMS = [{
     { t:'line', id:'remarks', label:'הערות:' },
     { t:'note', text:'תודה על שיתוף הפעולה · צוות התפתחות הילד · שירותי בריאות כללית – מחוז צפון' },
 
-    { t:'page', n:7 },
-    { t:'head', label:'שאלון להערכת קשב וריכוז' },
-    { t:'note', text:'שם הילד, ת.ז., תאריך הלידה והתאריך נלקחים אוטומטית מעמוד 1.' , screenOnly:true },
-    { t:'line', id:'c_class', label:'כיתה:' },
+  ]
+}, {
+  id: 'clalit-attention',
+  title: 'שאלון להערכת קשב וריכוז',
+  source: 'כללית – היחידה להתפתחות הילד, מחוז הצפון',
+  tags: ['קשב וריכוז','קונרס','DSM-IV','ADHD','הערכת קשב'],
+  companions: [],
+  sub: 'קונרס מקוצר וקריטריונים של DSM-IV',
+  intro: [],
+  partial: 'החלקים "לשימוש משרד" (סיכום ניקוד וסיכום תוצאות השאלונים) נשארים ריקים, כמו במקור.',
+  scan: {
+    dir: 'scans/clalit-ganenet-3-6/', pages: ['p7.png','p8.png'], blank: 'blank-attention.pdf',
+    f: {
+      fillDate:[1,18,11.5,15.5,1.9], childName:[1,67,19.5,16.5,1.9], childTz:[1,48.5,19.5,14.7,1.9], birth:[1,30.5,19.5,11,1.9], c_class:[1,15.5,19.5,9.6,1.9],
+      c_filler:[2,40,64.4,37.5,1.9],
+    },
+    picks: {
+      c_repeat: {'כן':[1, 85.41, 21.47, 2.84, 1.89],'לא':[1, 83.01, 21.47, 3.33, 1.89]},
+      c_meds: {'כן':[1, 49.7, 21.47, 2.84, 1.89],'לא':[1, 47.31, 21.47, 3.33, 1.89]},
+      c_who: {'אם':[1, 28.11, 21.47, 3.54, 1.89],'אב':[1, 25.37, 21.47, 3.32, 1.89],'מורה':[1, 21.01, 21.47, 4.95, 1.89],'אחר':[1, 17.21, 21.47, 4.39, 1.89]},
+    },
+    grids: {
+      conners:{p:1, cols:[39.95,33.75,27.6,21.6], rows:[[29.1,30.8],[30.8,32.5],[32.5,34.2],[34.2,35.9],[35.9,37.7],[37.7,39.3],[39.3,42.6],[42.6,44.2],[44.2,45.9],[45.9,47.5]]},
+      dsmA:  {p:1, cols:[42.15,35.9,29.55,23.7], rows:[[58.6,63.4],[63.4,65.2],[65.2,66.9],[66.9,70.3],[70.3,73.7],[73.7,77],[77,80.3],[80.3,85.1],[85.1,88.5]]},
+      dsmH:  {p:2, cols:[43.35,36.95,30.35,24.15], rows:[[19.6,22.8],[22.8,24.4],[24.4,26.1],[26.1,27.7],[27.7,29.4],[29.4,31.1]]},
+      dsmI:  {p:2, cols:[43.35,36.95,30.35,24.15], rows:[[39.2,40.8],[40.8,42.5],[42.5,44.1]]},
+    },
+  },
+  blocks: [
+    { t:'table', bold:true, rows:[
+      [{id:'childName',label:'שם הילד:',child:'name'},{id:'fillDate',label:'תאריך:',type:'date',auto:'today'}],
+      [{id:'childTz',label:'ת.ז.:',child:'tz',mode:'numeric'},{id:'birth',label:'תאריך לידה:',type:'date',child:'birth'}],
+      [{id:'c_class',label:'כיתה:',span:2}],
+    ]},
     { t:'pick', id:'c_repeat', plain:true, label:'חוזר:', options:['כן','לא'] },
     { t:'pick', id:'c_meds', plain:true, label:'מקבל טיפול תרופתי:', options:['כן','לא'] },
     { t:'pick', id:'c_who', plain:true, label:'ממלא השאלון:', options:['אם','אב','מורה','אחר'] },
@@ -429,7 +450,6 @@ const FORMS = [{
         '7. לעיתים קרובות מאבד חפצים הדרושים לפעילות יום-יומית (צעצועים, כלי כתיבה, ספרים וכד\')',
         '8. גירויים חיצוניים (רעשים, מוסיקה, פטפוט של חברים, טלוויזיה) מסיחים בקלות את דעתו ולכן מפסיק להיות מרוכז במטלות אחרות',
         '9. מבולבל ושכחן בפעילויות יום-יומיות (שוכח למסור הודעות, שוכח איפה הניח דברים, מאבד חפצים וכו\')'] },
-
     { t:'page', n:8 },
     { t:'head', label:'קריטריונים של פעילות יתר' },
     { t:'grid', id:'dsmH', cols:['בכלל לא','במקצת','הרבה','הרבה מאוד'],
@@ -449,10 +469,21 @@ const PROFILE_LABELS = {teacher:'שם הגננת/המטפלת',phone:'טלפון
 const KEY = 'tfasim.v1';
 const KEEP_DAYS = 90;   // טופס נמחק מהמכשיר אוטומטית אחרי כך וכך ימים מהעריכה האחרונה
 let db = load();
+// עד עכשיו שאלון הקשב והריכוז היה חלק מהטופס הראשון. תשובות שנשמרו שם עוברות לטופס הנפרד שלהן.
+function migrateSplit(d){
+  const keys = ['c_class','c_repeat','c_meds','c_who','conners','conners_t','dsmA','dsmA_t','dsmH','dsmH_t','dsmI','dsmI_t'];
+  for(const e of [...d.entries]){
+    if(e.formId !== 'clalit-ganenet-3-6' || !keys.some(k => e.values[k] !== undefined)) continue;
+    const v = {}; for(const k of ['childName','childTz','birth','fillDate']) if(e.values[k]) v[k] = e.values[k];
+    for(const k of [...keys, 'c_filler']) if(e.values[k] !== undefined){ v[k] = e.values[k]; delete e.values[k]; }
+    d.entries.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,7), formId:'clalit-attention', childId:e.childId, values:v, updated:e.updated});
+  }
+}
 function load(){
   try{
     const d = JSON.parse(localStorage.getItem(KEY));
     if(d && d.entries){
+      migrateSplit(d);
       const limit = Date.now() - KEEP_DAYS*864e5, n = d.entries.length;
       d.entries = d.entries.filter(e => e.updated > limit);
       if(d.entries.length !== n) localStorage.setItem(KEY, JSON.stringify(d));
@@ -501,6 +532,7 @@ function entryRow(e){
       <div class="muted">${heDate(e.values.fillDate)} · יימחק בעוד ${left} ימים</div></div>
     <button class="btn small" data-act="open" data-id="${e.id}">פתיחה</button>
     <button class="btn ghost small" data-act="dup" data-id="${e.id}" title="טופס חדש לילד אחר, עם פרטי הגן">חדש כמוהו</button>
+    ${(formById(e.formId).companions || []).map(c => `<button class="btn ghost small" data-act="companion" data-id="${e.id}" data-form="${c.id}" title="טופס נפרד לאותו ילד, עם פרטיו">＋ ${esc(c.label)}</button>`).join('')}
     <button class="btn danger small" data-act="del" data-id="${e.id}">מחיקה</button></li>`;
 }
 function formCards(q){
@@ -554,8 +586,9 @@ function newEntry(formId, from){
   for(const f of fieldsOf(form)){
     if(f.profile && db.profile[f.profile]) values[f.id] = db.profile[f.profile];
     if(f.auto === 'today') values[f.id] = today();
+    if(from && f.child && from.values[f.id]) values[f.id] = from.values[f.id];   // אותו ילד: פרטיו עוברים לטופס החדש
   }
-  const e = {id:uid(), formId, childId:null, values, updated:Date.now()};
+  const e = {id:uid(), formId, childId: from ? from.childId : null, values, updated:Date.now()};
   db.entries.push(e); save();
   go({name:'fill', id:e.id});
 }
@@ -644,6 +677,12 @@ function syncPrint(){
 }
 function grow(t){ t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
 
+function openLeave(){
+  const e = currentEntry(), f = e && formById(e.formId);
+  document.getElementById('leaveCompanions').innerHTML = (f && f.companions || []).map(c =>
+    `<button class="btn ghost" data-act="companion" data-id="${e.id}" data-form="${c.id}">＋ ${esc(c.label)} לאותו ילד</button>`).join('');
+  document.getElementById('leave').showModal();
+}
 function currentEntry(){ return db.entries.find(x => x.id === view.id); }
 function setField(e, id, val){
   e.values[id] = val; e.updated = Date.now();
@@ -757,13 +796,17 @@ document.addEventListener('click', ev => {
   else if(act === 'closePreview') closePreview();
   else if(act === 'viewBlank') openBlank(id);
   else if(act === 'dlBlank') downloadBlank(id);
-  else if(act === 'leave') document.getElementById('leave').showModal();
+  else if(act === 'leave') openLeave();
   else if(act === 'stay') document.getElementById('leave').close();
   else if(act === 'leaveOk'){ document.getElementById('leave').close(); go({name:'home'}); }
   else if(act === 'leaveDel'){
     if(confirm('למחוק את הטופס הזה מהמכשיר? אי אפשר לשחזר.')){
       db.entries = db.entries.filter(x => x.id !== view.id); save();
       document.getElementById('leave').close(); go({name:'home'}); }
+  }
+  else if(act === 'companion'){
+    const dlg = document.getElementById('leave'); if(dlg.open) dlg.close();
+    newEntry(b.dataset.form, db.entries.find(x => x.id === id));
   }
   else if(act === 'dup'){
     const src = db.entries.find(x => x.id === id); newEntry(src.formId);
