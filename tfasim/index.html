@@ -40,6 +40,7 @@ main{max-width:900px;margin:0 auto;padding:16px}
 .list b{font-weight:600}
 h3{font-size:15px;margin:14px 0 0;color:var(--muted);font-weight:600}
 a.btn{text-decoration:none;display:inline-block}
+.pairtag{display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:#7a4e00;background:#fff3d6;border:1px solid #f0d38a;border-radius:12px;padding:2px 10px}
 .ftitle{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-align:start;display:inline-flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .ftitle:hover{color:var(--accent)}
 .ftitle:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
@@ -403,7 +404,7 @@ const FORMS = [{
   title: 'שאלון להערכת קשב וריכוז',
   source: 'כללית – היחידה להתפתחות הילד, מחוז הצפון',
   tags: ['קשב וריכוז','קונרס','DSM-IV','ADHD','הערכת קשב'],
-  companions: [],
+  companions: [{id:'clalit-ganenet-3-6', label:'שאלון לגננת/מטפלת'}],
   sub: 'קונרס מקוצר וקריטריונים של DSM-IV',
   intro: [],
   partial: 'החלקים "לשימוש משרד" (סיכום ניקוד וסיכום תוצאות השאלונים) נשארים ריקים, כמו במקור.',
@@ -526,6 +527,9 @@ function render(){
   renderHome();
 }
 
+// סימון "משלים": שני הטפסים מפנים זה לזה
+const pairTag = f => (f.companions || []).length
+  ? `<span class="pairtag" title="שני הטפסים הם חלקים של אותה הערכה בכללית, ואפשר למלא אותם לאותו ילד">🔗 משלים את: ${f.companions.map(c => esc(formById(c.id).title)).join(', ')}</span>` : '';
 function entryRow(e){
   const left = Math.max(1, Math.ceil((e.updated + KEEP_DAYS*864e5 - Date.now())/864e5));
   return `<li><div class="grow"><b>${esc(e.values.childName || 'ללא שם')}</b>
@@ -547,7 +551,7 @@ function formCards(q){
     return `<div class="card"><div class="row"><div class="grow">
         <h2><button type="button" class="ftitle" data-toggle="${f.id}" aria-expanded="${open}" aria-controls="saved-${f.id}">
           <span class="chev" aria-hidden="true">${open ? '▾' : '◂'}</span>${esc(f.title)}<span class="count">${mine.length} שמורים</span></button></h2>
-        <div class="muted">${esc(f.source)}${f.scan ? ' · ' + f.scan.pages.length + ' עמודים' : ''}</div></div>
+        <div class="muted">${esc(f.source)}${f.scan ? ' · ' + f.scan.pages.length + ' עמודים' : ''}</div>${pairTag(f)}</div>
         <button class="btn" data-act="new" data-id="${f.id}">מילוי חדש</button>
         </div>
       ${f.scan && f.scan.blank ? `<div class="row blank"><span class="muted">טופס ריק:</span>
@@ -653,7 +657,7 @@ function renderFill(){
     <div class="tools">${db.children.length ? `<select id="childPick" aria-label="בחירת ילד שמור">
       <option value="">בחירת ילד מהרשימה…</option>${db.children.map(c =>
         `<option value="${c.id}" ${c.id === e.childId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}
-      <span class="muted">ממלאים ישירות על הדף. הכול נשמר אוטומטית במכשיר הזה בלבד.</span></div>
+      <span class="muted">ממלאים ישירות על הדף. הכול נשמר אוטומטית במכשיר הזה בלבד.</span>${pairTag(form)}</div>
     <div class="paper" id="paper">
       <div class="org">${esc(form.source)}</div>
       <h2 class="title">${esc(form.title)}</h2>
