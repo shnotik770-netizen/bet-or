@@ -249,14 +249,19 @@ async function playStage1(page, { wrongFirst = false, shots: sh = null, onBrick 
   await shot(screen, 'screen-board-candle1');
   check('המסך: השורה האחרונה מוצגת בתחתית', (await screen.textContent('#ticker')).length > 10);
   const lineTxt = await phones[0].page.textContent('#lineText');
-  check('טלפון: טקסט השורה זהה לקובץ התוכן', lineTxt.includes('מְהַדְּרִין מִן הַמְהַדְּרִין'));
+  check('טלפון: טקסט השורה (בניסוח פשוט) זהה לקובץ התוכן', lineTxt.includes('מהדרין מן המהדרין'));
+  check('טלפון: בלונים מחברים (הקשר, קודם, אחר כך)', (await phones[0].page.$$('#lineBalloons .bal')).length >= 2);
 
   // ---- המשך לשלב 2 (שלד: מציג "בבנייה") ----
   await phones[0].page.click('#lineNext');
   await waitFor(async () => (await view(phones[0].page)) === 'vCard');
   await phones[0].page.click('#cardGo');
   await waitFor(async () => (await view(phones[0].page)) === 'vGame');
-  check('שלב 2: המשחק נטען (שלבים 2–8 נבדקים ב-tests/stages.js)', (await view(phones[0].page)) === 'vGame' && !!(await phones[0].page.$('.s2-card')));
+  await phones[0].page.waitForSelector('#howto:not(.hide)', { timeout: 3000 }).catch(() => {});
+  const howto = await phones[0].page.evaluate(() => { const e = document.getElementById('howtoText'); return e ? e.textContent : ''; });
+  await shot(phones[0].page, 'phone-stage2-howto');
+  await phones[0].page.waitForSelector('.s2-card', { timeout: 6000 }).catch(() => {});
+  check('שלב 2: הסבר גדול לפני ההתחלה ואז המשחק נטען (שלבים 2–8 ב-tests/stages.js)', howto.length > 10 && (await view(phones[0].page)) === 'vGame' && !!(await phones[0].page.$('.s2-card')));
   await shot(phones[0].page, 'phone-stage2');
 
   // ---- השהיה ----

@@ -81,7 +81,7 @@
       // נרות
       c.querySelectorAll('[data-c]').forEach((g) => {
         const k = Number(g.dataset.c);
-        const on = k === 0 ? st.phase !== 'lobby' && st.phase !== 'intro' : k <= f.lit;
+        const on = k === 0 ? f.lit >= 1 : k <= f.lit;
         g.querySelector('.lit-wrap').classList.toggle('off', !on);
       });
       // דירוג
@@ -223,6 +223,9 @@
     if (ph === 'lobby') renderLobby(st);
     if (ph === 'running' || ph === 'paused') { renderBoard(st); renderTicker(st); }
     if (ph === 'finished') renderFinale(st);
+    // אווירת חושך: כשאף נר לא דלוק המסך חשוך, והחושך נעלם ככל שיותר נרות נדלקים
+    const avg = st.families.length ? st.families.reduce((a, f) => a + f.lit, 0) / (st.families.length * 8) : 0;
+    $('dark').style.opacity = (ph === 'running' || ph === 'paused') ? String(Math.max(0, 0.78 * (1 - Math.min(1, avg * 1.6)))) : '0';
     if (ph === 'lobby' && curPhase && curPhase !== 'lobby') { Object.keys(cells).forEach((k) => { cells[k].remove(); delete cells[k]; }); prevLit = {}; firstState = true; }
     if (curPhase !== ph) { curPhase = ph; syncMusic(); if (ph === 'running') Sfx.bonus(); }
     // איפוס משחק: ננקה תאים

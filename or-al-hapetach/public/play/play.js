@@ -8,6 +8,7 @@
   let cardSeenStage = null; // שלב שכרטיס ההוראה שלו כבר נסגר
   let mounted = null; // { n, inst }
   let paused = false, penaltyUntil = 0;
+  const HOWTO_MS = 2200; // הסבר גדול שניה וקצת לפני שהשלב מתחיל
 
   window.Stages = window.Stages || {};
   const stageDefs = () => content.stages;
@@ -74,7 +75,7 @@
   /* ---------- שלבים ---------- */
   function unmount() {
     if (mounted) { try { mounted.inst && mounted.inst.destroy && mounted.inst.destroy(); } catch (_) {} mounted = null; }
-    $('gArea').innerHTML = '';
+    $('gArea').innerHTML = ''; const h = $('howto'); if (h) h.classList.add('hide');
   }
   function api(n) {
     return {
@@ -132,6 +133,8 @@
       unmount(); show('vCard');
       $('cardIcon').innerHTML = Art.icon(def.icon, 80);
       $('cardNo').textContent = `נֵר ${n} מִתּוֹךְ 8`;
+      $('cardMenorah').innerHTML = Art.menorahSVG(you.color);
+      $('cardMenorah').querySelectorAll('[data-c]').forEach((g) => { const k = Number(g.dataset.c); g.querySelector('.lit-wrap').classList.toggle('off', !(k >= 1 && k <= you.lit) && !(k === 0 && you.lit >= 1)); });
       $('cardName').textContent = def.name;
       $('cardInstr').textContent = def.instruction;
       return;
@@ -145,9 +148,16 @@
     $('gName').textContent = def.name;
     if (!mounted || mounted.n !== n) {
       unmount();
-      mounted = { n, finished: false, inst: null };
-      mounted.inst = window.Stages[n].mount($('gArea'), api(n));
-      if (paused && mounted.inst && mounted.inst.pause) mounted.inst.pause();
+      mounted = { n, finished: false, inst: null, pending: true };
+      const m = mounted, ov = $('howto');
+      $('howtoIcon').innerHTML = Art.icon(def.icon, 72); $('howtoText').textContent = def.howto || def.instruction;
+      ov.classList.remove('hide'); const bar = $('howtoBar'); bar.style.transition = 'none'; bar.style.width = '100%'; void bar.offsetWidth; bar.style.transition = `width ${HOWTO_MS}ms linear`; bar.style.width = '0%';
+      setTimeout(() => {
+        if (mounted !== m) return;
+        ov.classList.add('hide'); m.pending = false;
+        m.inst = window.Stages[n].mount($('gArea'), api(n));
+        if (paused && m.inst && m.inst.pause) m.inst.pause();
+      }, HOWTO_MS);
     }
   }
 
@@ -160,7 +170,16 @@
     const refTxt = [line.ref, line.status].filter(Boolean).join(' · ');
     $('lineRef').textContent = refTxt;
     $('lineNext').textContent = you.finished ? 'סִיּוּם' : 'הַמְשֵׁךְ';
-    if (lastLitShown !== n) { lastLitShown = n; ignite(n, you.color); }
+    if (lastLitShown !== n) { lastLitShown = n; balloons(def, you.finished); ignite(n, you.color); }
+  }
+  // בלונים שמחברים את נקודות השיחה: הקשר למשחק, מה היה קודם, ומה בא אחר כך
+  function balloons(def, fin) {
+    const box = $('lineBalloons'); box.innerHTML = '';
+    const items = [['', 'מה זה קשור למשחק?', def.context, 'ctx'], ['', 'מה היה קודם', def.before, 'bef'], ['', 'ומה אחר כך', def.after, 'aft']].filter((x) => x[2]);
+    items.forEach(([ic, t, txt, cls], i) => {
+      const b = document.createElement('div'); b.className = 'bal ' + cls; b.style.setProperty('--d', (i * 0.9) + 's');
+      b.innerHTML = `<b></b><span></span>`; b.querySelector('b').textContent = t; b.querySelector('span').textContent = txt; box.appendChild(b);
+    });
   }
   let lastLitShown = null, igniteT = [];
   // אנימציית הדלקה: חנוכיה עם הנרות הקודמים דולקים ← הנר החדש נדלק עם צליל וזוהר ← רק אז ההסבר מהשיחה

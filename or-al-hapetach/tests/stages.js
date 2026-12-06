@@ -47,7 +47,7 @@ const only = process.argv[2] ? process.argv[2].split(',').map(Number) : [2, 3, 4
     3: async () => {
       const box = await A.locator('.kit-field').boundingBox(); await A.mouse.move(box.x + box.width / 2, box.y + 100); await A.mouse.down();
       for (let k = 0; k < 1500 && fam(0).lit < 3; k++) {
-        const x = await A.evaluate(() => { let best = null; document.querySelectorAll('.s3-drop').forEach((d) => { if (d.dataset.type === 'k') return; const y = +d.dataset.y; if (!best || y > best.y) best = { y, x: +d.dataset.x }; }); return best && best.x; });
+        const x = await A.evaluate(() => { let best = null; document.querySelectorAll('.s3-drop').forEach((d) => { const y = +d.dataset.y; if (!best || y > best.y) best = { y, x: +d.dataset.x }; }); return best && best.x; });
         if (x != null) await A.mouse.move(box.x + x, box.y + 200); await sleep(40);
       } await A.mouse.up();
     },
