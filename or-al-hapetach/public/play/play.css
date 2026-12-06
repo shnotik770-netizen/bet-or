@@ -55,3 +55,12 @@ html { font-size: 17px; }
 .lineCandle svg { animation: candleIn .6s cubic-bezier(.2, 1.6, .4, 1); }
 
 .giftToast { position: fixed; top: 10px; inset-inline: 12px; z-index: 70; background: #fff3d8; color: #2a1b3d; border-radius: 16px; padding: 12px 14px; font-weight: 900; text-align: center; font-size: 1.15rem; box-shadow: 0 8px 24px #000a; }
+
+.srcNote { font-size: .85rem; opacity: .7; text-align: center; max-width: 24rem; }
+.lineCard, #lineNext, .lineTitle, .srcNote { transition: opacity .8s, transform .8s; }
+#vLine.pre .lineCard, #vLine.pre #lineNext, #vLine.pre .lineTitle, #vLine.pre .srcNote { opacity: 0; transform: translateY(16px); pointer-events: none; }
+#vLine.pre .lineCandle .flame { visibility: hidden; }
+.lineCandle.lit-anim .flame { visibility: visible; animation: igniteIn 1s cubic-bezier(.2, 1.5, .4, 1) both, flicker .9s 1s infinite ease-in-out; }
+.lineCandle.lit-anim svg { animation: glowUp 1.6s ease-out both; }
+@keyframes igniteIn { from { transform: scale(0); opacity: 0; } 55% { transform: scale(1.6); opacity: 1; } to { transform: scale(1); } }
+@keyframes glowUp { from { filter: drop-shadow(0 0 0 #ffd86b00); } 50% { filter: drop-shadow(0 0 34px #ffd86bdd); } to { filter: drop-shadow(0 0 16px #ffd86b99); } }

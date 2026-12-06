@@ -234,6 +234,7 @@
     if (ev.kind === 'candle') { Sfx.candle(ev.n); if (ev.first) setTimeout(() => Sfx.fanfare(), 700); }
   }
 
+  fetch('/api/content').then((r) => r.json()).then((c) => { $('srcBar').textContent = 'הַשּׁוּרוֹת מִבֻּסָּסוֹת עַל ' + c.source.title; }).catch(() => {});
   Net.connect({
     role: 'screen', onState, onEvent,
     onStatus: (on) => $('conn').classList.toggle('hide', on),

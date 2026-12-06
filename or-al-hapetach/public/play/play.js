@@ -161,9 +161,17 @@
     const refTxt = [line.ref, line.status].filter(Boolean).join(' · ');
     $('lineRef').textContent = refTxt;
     $('lineNext').textContent = you.finished ? 'סִיּוּם' : 'הַמְשֵׁךְ';
-    if (lastLitShown !== n) { lastLitShown = n; Sfx.candle(n); }
+    if (lastLitShown !== n) { lastLitShown = n; ignite(n); }
   }
-  let lastLitShown = null;
+  let lastLitShown = null, igniteT = [];
+  // אנימציית הדלקה: נר כבוי ← להבה נדלקת עם צליל ← רק אז מופיע ההסבר מהשיחה
+  function ignite(n) {
+    igniteT.forEach(clearTimeout); igniteT = [];
+    const v = $('vLine'), c = $('lineCandle');
+    v.classList.add('pre'); c.classList.remove('lit-anim');
+    igniteT.push(setTimeout(() => { c.classList.add('lit-anim'); Sfx.candle(n); }, 700));
+    igniteT.push(setTimeout(() => v.classList.remove('pre'), 2600));
+  }
   $('lineNext').addEventListener('click', () => { Sfx.tap(); net.send({ t: 'next' }); });
 
   function showDone(you) {
@@ -202,7 +210,7 @@
     },
     onStatus(on) { $('conn').classList.toggle('hide', on); },
   });
-  fetch('/api/content').then((r) => r.json()).then((c) => { content = c; render(); });
+  fetch('/api/content').then((r) => r.json()).then((c) => { content = c; document.querySelectorAll('.srcNote').forEach((e) => { e.textContent = 'הַשּׁוּרוֹת מִבֻּסָּסוֹת עַל ' + c.source.title; }); render(); });
   // מונע גלילה/זום בלתי רצויים בזמן משחק
   document.addEventListener('touchmove', (e) => { if (view === 'vGame') e.preventDefault(); }, { passive: false });
   window.__play = { get state() { return S; }, get view() { return view; }, drop() { net.drop(); } };

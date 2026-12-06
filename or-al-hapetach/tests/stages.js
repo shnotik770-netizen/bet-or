@@ -59,8 +59,10 @@ const only = process.argv[2] ? process.argv[2].split(',').map(Number) : [2, 3, 4
     },
     5: async () => { for (let k = 0; k < 2000 && fam(0).lit < 5; k++) { const ok = await A.evaluate(() => { const t = document.querySelector('.s5-track'); if (!t) return false; return Math.abs(+t.dataset.pos - +t.dataset.zone) < +t.dataset.w / 2 - 0.03; }); if (ok) { await A.click('.s5-btn'); await sleep(150); } else await sleep(25); } },
     6: async () => {
-      for (let k = 0; k < 400 && fam(0).lit < 6; k++) {
+      let wrongs = 0, sawSlow = false;
+      for (let k = 0; k < 500 && fam(0).lit < 6; k++) {
         const r = await A.evaluate(() => { const s = window.__s6seal; const jar = document.querySelector(`.s6-jar[data-k="${s}"]`); return jar && !jar.disabled ? s : null; });
+        if (r != null && wrongs < 2) { wrongs++; await A.click(`.s6-jar[data-k="${(r + 1) % 8}"]`); await sleep(3500); if (wrongs === 2) { sawSlow = await A.evaluate(() => !document.querySelector('#s6slow').classList.contains('hide')); check('שלב 6: אחרי 2 טעויות מופיע כפתור "לאט"', sawSlow); await A.screenshot({ path: path.join(SHOTS, 'stage6-slow-button.png') }); await A.evaluate(() => document.querySelector('#s6slow').click()); } continue; }
         if (r != null) { await A.click(`.s6-jar[data-k="${r}"]`); await sleep(1800); } else await sleep(150);
       }
     },
