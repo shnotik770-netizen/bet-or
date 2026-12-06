@@ -32,7 +32,10 @@ function lanIp() {
   return pref || cands[0] || 'localhost';
 }
 const HOST_ADDR = lanIp();
-const BASE_URL = `http://${HOST_ADDR}:${PORT}`;
+const BASE_URL = process.env.PUBLIC_URL ? process.env.PUBLIC_URL.replace(/\/$/, '') : `http://${HOST_ADDR}:${PORT}`;
+// אתר הדגמה ציבורי: דף /demo, משפחות מדומות שמתחרות, ומפתח המנחה נחשף רק לדף ההדגמה
+const DEMO_SITE = process.env.DEMO_SITE === '1';
+const DEMO_HUMANS = 5; // משפחות ראשונות מיועדות לטלפונים אמיתיים, והשאר "בוטים"
 
 /* ---------- מצב המשחק ---------- */
 const rid = (n = 6) => crypto.randomBytes(n).toString('hex');
@@ -65,7 +68,11 @@ function newFamily(b) {
     times: [], stageStartMs: 0, stats: { drops: 0, flames: 0 }, vow: null,
   };
 }
-const seedFamilies = () => PRESETS.map((p) => newFamily(Object.assign({}, p, { preset: true })));
+const seedFamilies = () => PRESETS.map((p, i) => {
+  const f = newFamily(Object.assign({}, p, { preset: true }));
+  if (DEMO_SITE && i >= DEMO_HUMANS) { f.bot = true; f.connected = true; f.nextAt = 0; }
+  return f;
+});
 
 let S = freshState();
 
@@ -96,7 +103,7 @@ function load() {
       S.runSince = null;
     }
     if (!S.families.length && PRESETS.length) S.families = seedFamilies();
-    S.families.forEach((f) => { f.connected = false; });
+    S.families.forEach((f) => { f.connected = !!f.bot; });
   } catch (_) { /* מצב חדש */ }
 }
 let saveTimer = null;
@@ -357,6 +364,21 @@ setInterval(() => {
   }
 }, 10000);
 // מסנכרן שעון לכל הלקוחות מדי כמה שניות
+// משפחות מדומות באתר ההדגמה: מתקדמות מעצמן בקצב אקראי
+if (DEMO_SITE) {
+  setInterval(() => {
+    if (S.phase !== 'running') return;
+    let changed = false;
+    for (const f of S.families) {
+      if (!f.bot || f.finishedMs != null) continue;
+      if (!f.nextAt) f.nextAt = Date.now() + 9000 + Math.random() * 14000;
+      if (Date.now() >= f.nextAt && completeStage(f, f.stage, 'bot')) {
+        f.awaiting = false; f.nextAt = Date.now() + 9000 + Math.random() * 16000; changed = true;
+      }
+    }
+    if (changed) broadcast();
+  }, 1000);
+}
 setInterval(() => { if (S.phase === 'running') for (const c of clients) if (c.ready && c.role !== 'play') pushState(c); }, 5000);
 
 /* ---------- HTTP ---------- */
@@ -381,7 +403,9 @@ app.get('/api/host-url', (req, res) => {
 for (const p of ['screen', 'play', 'host']) {
   app.get('/' + p, (req, res) => res.sendFile(path.join(pub, p, 'index.html')));
 }
-app.get('/', (req, res) => res.redirect('/play'));
+app.get('/demo', (req, res) => res.sendFile(path.join(pub, 'demo', 'index.html')));
+app.get('/api/demo-key', (req, res) => (DEMO_SITE ? res.json({ key: S.hostKey }) : res.status(404).end()));
+app.get('/', (req, res) => res.redirect(DEMO_SITE ? '/demo' : '/play'));
 app.use(express.static(pub, { index: false }));
 
 load();

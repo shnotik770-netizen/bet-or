@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>אור על הפתח – הדגמה חיה</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/shared/theme.css">
+<style>
+body { overflow: auto; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 18px 16px 60px; }
+h1 { margin: 0; font-size: 2.4rem; color: var(--gold); text-shadow: 0 0 18px #f9b12a55; display: flex; align-items: center; gap: 12px; }
+.lead { font-size: 1.15rem; line-height: 1.6; margin: 8px 0 14px; max-width: 62rem; }
+.lead ol { margin: 6px 0; padding-inline-start: 1.4rem; }
+.bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 10px 0 18px; }
+.bar .btn { font-size: 1.15rem; min-height: 52px; }
+.note { background: #f9b12a22; border: 1px solid #f9b12a66; border-radius: 12px; padding: 8px 12px; font-size: .95rem; margin: 8px 0; }
+.status { font-weight: 800; color: var(--gold); }
+.grid { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.panel { direction: rtl; }
+.panel h3 { margin: 0 0 6px; font-size: 1.05rem; opacity: .9; }
+.box { position: relative; direction: ltr; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 2px #ffffff22, 0 10px 30px #0008; background: #000; }
+.box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: top left; background: var(--night); }
+.qr { background: var(--cream); color: var(--ink); border-radius: 14px; padding: 12px; width: 220px; text-align: center; font-weight: 700; }
+.qr img { width: 100%; background: #fff; border-radius: 8px; padding: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>אוֹר עַל הַפֶּתַח <small style="font-size:1.1rem;color:var(--cream);opacity:.8">הדגמה חיה</small></h1>
+  <div class="lead">
+    זה משחק חנוכה תחרותי ל-9 משפחות: המסך הגדול באולם, טלפון לכל משפחה, וטלפון למנחה. כאן הכול על דף אחד.
+    <ol>
+      <li>לחצו <b>"הדגמה אוטומטית"</b> וצפו: 3 הטלפונים מצטרפים, הפתיחה מתנגנת, והמשפחות מתחרות על הדלקת הנרות.</li>
+      <li>או שחקו בעצמכם: בחרו משפחה בטלפון, ובמנחה לחצו "הפעלת פתיחה" ואז "התחל מירוץ".</li>
+      <li>רוצים מהטלפון שלכם? סרקו את ה-QR (נשארו משפחות פנויות).</li>
+    </ol>
+  </div>
+  <div class="note">הדגמה בלבד: משפחות לדוגמה. בשלב 1 יש משחק מלא, ושלבים 2–8 עדיין בבנייה (המנחה מדלג). שורות השיחה הן טיוטה שטרם אומתה מול המקור. המשחק משותף לכל מי שנכנס לדף, ולכן ייתכן שמישהו אחר משחק איתכם.</div>
+  <div class="bar">
+    <button class="btn" id="auto">▶ הדגמה אוטומטית</button>
+    <button class="btn alt" id="reset">↺ משחק חדש</button>
+    <span class="status" id="status"></span>
+  </div>
+  <div class="grid">
+    <div class="panel"><h3>המסך הגדול (הקישו בו להפעלת קול)</h3><div class="box" id="bScreen"><iframe src="/screen" title="המסך הגדול"></iframe></div></div>
+    <div class="panel"><h3>טלפון המנחה</h3><div class="box" id="bHost"></div></div>
+  </div>
+  <div class="grid" style="margin-top:18px">
+    <div class="panel"><h3>טלפון משפחה 1</h3><div class="box phone"><iframe class="phone" src="/play?sid=1" title="טלפון 1"></iframe></div></div>
+    <div class="panel"><h3>טלפון משפחה 2</h3><div class="box phone"><iframe class="phone" src="/play?sid=2" title="טלפון 2"></iframe></div></div>
+    <div class="panel"><h3>טלפון משפחה 3</h3><div class="box phone"><iframe class="phone" src="/play?sid=3" title="טלפון 3"></iframe></div></div>
+    <div class="panel"><h3>הצטרפו מהטלפון שלכם</h3><div class="qr"><img src="/api/qr/play.svg" alt="QR"><div id="url" dir="ltr" style="font-size:.8rem;word-break:break-all;margin-top:6px"></div></div></div>
+  </div>
+</div>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  function fit(box, w, h, s) {
+    box.style.width = w * s + 'px'; box.style.height = h * s + 'px';
+    const f = box.querySelector('iframe'); if (!f) return;
+    f.style.width = w + 'px'; f.style.height = h + 'px'; f.style.transform = `scale(${s})`;
+  }
+  const small = window.innerWidth < 760;
+  const sc = small ? Math.min(1, (window.innerWidth - 40) / 1280) : 0.7;
+  fit($('bScreen'), 1280, 720, sc);
+  document.querySelectorAll('.box.phone').forEach((b) => fit(b, 390, 760, small ? Math.min(0.8, (window.innerWidth - 40) / 390) : 0.62));
+  $('url').textContent = location.origin + '/play';
+
+  let key = null, ws = null, famState = null, auto = false, autoT = 0;
+  const status = (t) => { $('status').textContent = t; };
+  async function init() {
+    try {
+      const r = await fetch('/api/demo-key'); if (!r.ok) throw 0; key = (await r.json()).key;
+    } catch (_) { status('אתר ההדגמה כבוי בשרת הזה (DEMO_SITE).'); return; }
+    const h = document.createElement('iframe'); h.src = '/host?key=' + key; h.title = 'מנחה'; $('bHost').appendChild(h);
+    fit($('bHost'), 390, 720, 0.7);
+    $('bHost').style.width = 390 * 0.7 + 'px'; $('bHost').style.height = 504 + 'px';
+    connect();
+  }
+  function connect() {
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', role: 'host', key }));
+    ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.t === 'state') famState = m.s; };
+    ws.onclose = () => setTimeout(connect, 1500);
+  }
+  const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+  const phones = () => [...document.querySelectorAll('iframe.phone')];
+
+  /* ---- הדגמה אוטומטית: מפעילה את הממשקים האמיתיים בתוך ה-iframe ---- */
+  function botPhone(f) {
+    let w, d; try { w = f.contentWindow; d = f.contentDocument; } catch (_) { return; }
+    if (!w || !w.__play || !d) return;
+    const v = w.__play.view;
+    const click = (sel) => { const e = d.querySelector(sel); if (e) e.click(); return !!e; };
+    if (v === 'vJoin') click('#claimList button');
+    else if (v === 'vCard') click('#cardGo');
+    else if (v === 'vLine') click('#lineNext');
+    else if (v === 'vGame') {
+      const fall = d.querySelector('.s1-fall:not(.bad)'); if (!fall || f._n === fall.dataset.n) return;
+      const col = d.querySelector(`.s1-col[data-type="${fall.dataset.type}"]`); if (!col) return;
+      const colW = col.offsetWidth || 1;
+      const steps = Math.round((parseFloat(col.style.left) - (parseFloat(fall.style.left) - 6)) / colW);
+      for (let i = 0; i < Math.abs(steps); i++) click(`.s1-ctrl button[data-a="${steps > 0 ? 'R' : 'L'}"]`);
+      f._n = fall.dataset.n;
+      setTimeout(() => click('.s1-ctrl button[data-a="D"]'), 500);
+    }
+  }
+  let introAt = 0, started = false, lastSkip = 0;
+  function tick() {
+    if (!auto) return;
+    phones().forEach(botPhone);
+    const s = famState; if (!s) return;
+    const mine = phones().map((f) => { try { return f.contentWindow.__play.state.you; } catch (_) { return null; } }).filter(Boolean);
+    if (s.phase === 'lobby' && mine.length === 3 && !introAt) { send({ t: 'h', a: 'intro' }); introAt = Date.now(); status('פתיחה…'); }
+    if (s.phase === 'intro' && !started && Date.now() - introAt > 14000) { send({ t: 'h', a: 'start' }); started = true; status('המירוץ יצא לדרך'); }
+    // אחרי שלב 1, שלבים 2–8 עדיין לא נבנו: המנחה מקדם את הטלפונים בדילוג, כדי שהמירוץ יגיע לסיום
+    if (s.phase === 'running' && Date.now() - lastSkip > 4500) {
+      lastSkip = Date.now();
+      const ids = mine.map((y) => y.id);
+      const cand = s.families.filter((f) => ids.includes(f.id) && !f.finished && f.stage >= 2 && !f.awaiting);
+      if (cand.length) send({ t: 'h', a: 'skip', id: cand[Math.floor(Math.random() * cand.length)].id });
+    }
+    if (s.families.every((f) => f.finished)) { status('המירוץ הסתיים'); }
+  }
+  $('auto').onclick = () => {
+    if (!key) return;
+    send({ t: 'h', a: 'reset', confirm: true });
+    introAt = 0; started = false; lastSkip = 0; auto = true; status('מצטרפים…');
+    phones().forEach((f) => { try { f.contentWindow.localStorage.removeItem('oah_token_' + f.src.split('sid=')[1]); } catch (_) {} f._n = null; });
+    clearInterval(autoT); autoT = setInterval(tick, 700);
+  };
+  $('reset').onclick = () => { send({ t: 'h', a: 'reset', confirm: true }); auto = false; clearInterval(autoT); status('משחק חדש'); };
+  init();
+})();
+</script>
+</body>
+</html>

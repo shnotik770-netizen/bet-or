@@ -68,3 +68,7 @@ npm run test:e2e
 
 ## עיצוב
 החנוכייה היא בעלת קנים ישרים ואלכסוניים בלבד, ופלטת הצבעים (כחול לילה וזהב) לקוחות מהחידון "בניין מדליק" (`mekoravim`, ענף `claude/wonderful-fermat-ulg9wv`, `binyan-madlik/client/src/components/Menorah.jsx`). הגיאומטריה הועתקה ל-`public/shared/art.js` (`menorahSVG`, `menorahIcon`). הגופנים של החידון (Suez One, Rubik) לא הועתקו, כי הם נטענים מהרשת, והמשחק הזה חייב לעבוד בלי אינטרנט.
+
+## אתר הדגמה חי (Railway)
+משתני סביבה: `DEMO_SITE=1`, `RESET=1`, `FAMILIES_FILE=content/families.example.json`, `PUBLIC_URL=https://<הדומיין>`.
+הדף `/demo` מציג מסך, מנחה ושלושה טלפונים על דף אחד, עם כפתור "הדגמה אוטומטית". בדיקה: `npm run test:demo`.

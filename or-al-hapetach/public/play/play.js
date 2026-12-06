@@ -1,6 +1,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
-  const TOKEN_KEY = 'oah_token';
+  const SID = new URLSearchParams(location.search).get('sid'); // מאפשר כמה טלפונים בדף הדגמה אחד
+  const TOKEN_KEY = 'oah_token' + (SID ? '_' + SID : '');
   const VIEWS = ['vJoin', 'vWait', 'vCard', 'vGame', 'vLine', 'vStub', 'vDone'];
   let S = null, content = null, net = null, view = null;
   let sel = { color: null, char: null };
