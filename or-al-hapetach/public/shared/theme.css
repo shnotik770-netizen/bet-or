@@ -1,0 +1,58 @@
+@font-face {
+  font-family: 'NotoHe';
+  src: url('/fonts/noto-sans-hebrew-hebrew-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+  unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+:root {
+  --night: #140f2b;
+  --night2: #2b1a52;
+  --gold: #f7c64b;
+  --gold-d: #d89a1c;
+  --cream: #fff3d8;
+  --cream-d: #f1dcae;
+  --ink: #2a1b3d;
+  --ok: #4cc26b;
+  --bad: #e5533d;
+  --radius: 22px;
+  --font: 'NotoHe', 'Noto Sans Hebrew', 'Arial Hebrew', 'Segoe UI', Arial, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  color: var(--cream);
+  background: radial-gradient(120% 90% at 50% 0%, var(--night2) 0%, var(--night) 70%);
+  direction: rtl;
+  overflow: hidden;
+  -webkit-user-select: none; user-select: none;
+  touch-action: manipulation;
+}
+button { font-family: inherit; }
+.btn {
+  appearance: none; border: 0; cursor: pointer;
+  font-size: 1.5rem; font-weight: 800; color: var(--ink);
+  background: linear-gradient(#ffd966, var(--gold-d));
+  padding: .7em 1.4em; border-radius: 999px; min-height: 64px;
+  box-shadow: 0 6px 0 #9a6a0c, 0 10px 18px #0006;
+  transition: transform .08s, box-shadow .08s;
+}
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #9a6a0c, 0 4px 8px #0006; }
+.btn.alt { background: linear-gradient(#fff, var(--cream-d)); box-shadow: 0 6px 0 #a58b52, 0 10px 18px #0006; }
+.btn.danger { background: linear-gradient(#ff8b78, #d3412c); color: #fff; box-shadow: 0 6px 0 #8e2415, 0 10px 18px #0006; }
+.btn:disabled { opacity: .45; pointer-events: none; }
+.hide { display: none !important; }
+.nk { font-feature-settings: normal; }
+.conn-banner {
+  position: fixed; top: 0; inset-inline: 0; z-index: 99; text-align: center;
+  background: #e5533d; color: #fff; font-weight: 800; padding: .35em; font-size: 1.1rem;
+}
+@keyframes flicker {
+  0%, 100% { transform: scale(1, 1) rotate(0deg); }
+  25% { transform: scale(.93, 1.07) rotate(-2deg); }
+  50% { transform: scale(1.05, .95) rotate(1.5deg); }
+  75% { transform: scale(.96, 1.05) rotate(-1deg); }
+}
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .9s infinite ease-in-out; }
+.flame.off { display: none; }

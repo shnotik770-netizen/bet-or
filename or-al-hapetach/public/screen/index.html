@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>אור על הפתח – לוח המירוץ</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/shared/theme.css">
+<link rel="stylesheet" href="/screen/screen.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><svg viewBox="-20 -40 40 50" width="44" height="56"><g id="brandFlame"></g></svg><h1>אוֹר עַל הַפֶּתַח</h1></div>
+    <div id="phaseLabel"></div>
+    <div id="clock" class="clock">0:00</div>
+  </header>
+
+  <section id="lobby">
+    <div class="qrpanel">
+      <div class="qrbox"><img id="qr" alt="QR להצטרפות" width="420" height="420"></div>
+      <div class="qrtext">סוֹרְקִים וּמִצְטָרְפִים</div>
+      <div id="qrurl" class="qrurl" dir="ltr"></div>
+    </div>
+    <div class="slots" id="slots"></div>
+  </section>
+
+  <section id="intro" class="hide">
+    <svg id="introSvg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05030f"/><stop offset="1" stop-color="#2a1750"/></linearGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="#ffd86b" stop-opacity=".95"/><stop offset="1" stop-color="#ffb21e" stop-opacity="0"/></radialGradient>
+        <linearGradient id="doorg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#ff9f1c"/></linearGradient>
+      </defs>
+      <rect width="1600" height="900" fill="url(#sky)"/>
+      <g id="stars"></g>
+      <g id="temple">
+        <polygon points="150,380 800,130 1450,380" fill="#140c2c"/>
+        <rect x="200" y="380" width="1200" height="320" fill="#1d1340"/>
+        <g id="cols" fill="#2b1d58"></g>
+        <rect x="140" y="700" width="1320" height="36" fill="#2b1d58"/><rect x="100" y="736" width="1400" height="30" fill="#241648"/>
+        <path d="M715 700 V520 a85 85 0 0 1 170 0 V700z" fill="#0a0618"/>
+        <path id="doorLight" d="M715 700 V520 a85 85 0 0 1 170 0 V700z" fill="url(#doorg)" opacity="0"/>
+      </g>
+      <circle id="glowC" cx="800" cy="610" r="260" fill="url(#glow)" opacity="0"/>
+      <g id="jar" opacity="0" transform="translate(800 676)"><path d="M-26 -50 h52 v14 q26 16 0 70 h-52 q-26 -54 0 -70z" fill="#c98a45"/><circle cx="0" cy="-8" r="11" fill="#e5533d"/><path d="M-6 -8 h12 M0 -14 v12" stroke="#fff3d8" stroke-width="3" stroke-linecap="round"/></g>
+      <g id="spark" transform="translate(800 640) scale(.1)"><g class="flame"><path d="M0 -70 C 26 -38 30 -12 0 8 C -30 -12 -26 -38 0 -70z" fill="#ffb21e"/><path d="M0 -44 C 14 -26 16 -10 0 4 C -16 -10 -14 -26 0 -44z" fill="#fff3a6"/></g></g>
+      <g id="clouds"></g>
+      <g id="runners"></g>
+      <rect id="blackfade" width="1600" height="900" fill="#000"/>
+    </svg>
+    <div id="introText" class="introText"></div>
+    <div id="introWait" class="introWait hide">מַמְתִּינִים לַמַּנְחֶה…</div>
+  </section>
+
+  <section id="board" class="hide">
+    <div class="grid" id="grid"></div>
+    <footer id="ticker" class="ticker hide"></footer>
+  </section>
+
+  <div id="pauseOv" class="ov hide"><div>הַמִּשְׂחָק מֻשְׁהֶה</div></div>
+  <div id="soundOv" class="soundOv">🔈 הקישו כאן להפעלת קול</div>
+  <div id="hostQrOv" class="ov hide"><div class="hq"><div>QR למנחה (רק מהמחשב הזה)</div><img id="hostQr" alt="" width="360" height="360"><div id="hostUrl" dir="ltr"></div></div></div>
+  <div id="conn" class="conn-banner hide">מתחבר מחדש…</div>
+</div>
+<script src="/shared/art.js"></script>
+<script src="/shared/audio.js"></script>
+<script src="/shared/net.js"></script>
+<script src="/screen/screen.js"></script>
+</body>
+</html>

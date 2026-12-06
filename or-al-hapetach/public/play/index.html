@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#140f2b">
+<title>אור על הפתח</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/shared/theme.css">
+<link rel="stylesheet" href="/play/play.css">
+</head>
+<body>
+<div id="app">
+  <section id="vJoin" class="view hide">
+    <h1 class="title">אוֹר עַל הַפֶּתַח</h1>
+    <label class="lbl" for="nameIn">שֵׁם הַמִּשְׁפָּחָה</label>
+    <input id="nameIn" maxlength="14" autocomplete="off" placeholder="למשל: כהן" enterkeyhint="done">
+    <div class="lbl">בּוֹחֲרִים צֶבַע</div>
+    <div id="colors" class="pick colors"></div>
+    <div class="lbl">בּוֹחֲרִים דְּמוּת</div>
+    <div id="chars" class="pick chars"></div>
+    <div id="joinErr" class="err hide"></div>
+    <button id="joinBtn" class="btn big" disabled>מִצְטָרְפִים!</button>
+    <div id="claimBox" class="claim hide"><div class="lbl">הַטֶּלֶפוֹן הִתְנַתֵּק? בּוֹחֲרִים אֶת הַמִּשְׁפָּחָה:</div><div id="claimList"></div></div>
+  </section>
+
+  <section id="vWait" class="view hide center">
+    <div id="waitAv" class="avBig"></div>
+    <div id="waitName" class="famName"></div>
+    <div id="waitMsg" class="msg"></div>
+  </section>
+
+  <section id="vCard" class="view hide center">
+    <div id="cardIcon" class="cardIcon"></div>
+    <div class="stageNo" id="cardNo"></div>
+    <h2 id="cardName" class="stageName"></h2>
+    <p id="cardInstr" class="instr"></p>
+    <button id="cardGo" class="btn big">יַאלְלָה!</button>
+  </section>
+
+  <section id="vGame" class="view hide game">
+    <div class="topbar"><div id="dots" class="dots"></div><div id="gName" class="gname"></div></div>
+    <div id="gArea" class="garea"></div>
+  </section>
+
+  <section id="vLine" class="view hide center">
+    <div id="lineCandle" class="lineCandle"></div>
+    <div id="lineTitle" class="lineTitle"></div>
+    <div class="lineCard"><p id="lineText"></p><div id="lineRef" class="lineRef"></div></div>
+    <button id="lineNext" class="btn big">הַמְשֵׁךְ</button>
+  </section>
+
+  <section id="vStub" class="view hide center">
+    <div id="stubIcon" class="cardIcon"></div>
+    <h2 id="stubName" class="stageName"></h2>
+    <p class="instr">הַשָּׁלָב הַזֶּה עֲדַיִן בְּבִנְיָה.<br>הַמַּנְחֶה יָכוֹל לִדְלֹג.</p>
+  </section>
+
+  <section id="vDone" class="view hide center">
+    <div id="doneAv" class="avBig"></div>
+    <h2 id="doneTitle" class="stageName"></h2>
+    <p id="doneMsg" class="instr"></p>
+  </section>
+
+  <div id="penalty" class="ov hide"><div id="penaltyBox"></div></div>
+  <div id="pauseOv" class="ov hide"><div>הַמִּשְׂחָק מֻשְׁהֶה</div></div>
+  <div id="conn" class="conn-banner hide">מתחבר מחדש…</div>
+</div>
+<script src="/shared/art.js"></script>
+<script src="/shared/audio.js"></script>
+<script src="/shared/net.js"></script>
+<script src="/play/stages/stage1.js"></script>
+<script src="/play/play.js"></script>
+</body>
+</html>
