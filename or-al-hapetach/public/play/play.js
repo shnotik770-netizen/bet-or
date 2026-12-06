@@ -125,7 +125,7 @@
     }
     // running / paused / finished
     if (you.awaiting) { unmount(); return showLine(you); }
-    if (you.finished) { unmount(); return showDone(you); }
+    if (you.finished || S.phase === 'finished') { unmount(); return showDone(you); }
 
     const n = you.stage, def = stageDefs().find((s) => s.n === n);
     if (cardSeenStage !== n) {
@@ -155,30 +155,47 @@
     show('vLine');
     const n = you.lit, def = stageDefs().find((s) => s.n === n);
     const line = (S.youLine || def.line);
-    $('lineCandle').innerHTML = `<svg viewBox="-30 -50 60 100" width="90" height="150"><rect x="-9" y="0" width="18" height="46" rx="4" fill="#fffaf0" stroke="${Art.COLORS[you.color].hex}" stroke-width="3"/>${Art.flameSVG(0, -2, 1.1)}</svg>`;
     $('lineTitle').textContent = you.finished ? 'כָּל הַנֵּרוֹת דּוֹלְקִים!' : `נֵר ${n} נִדְלַק!`;
     $('lineText').textContent = line.text;
     const refTxt = [line.ref, line.status].filter(Boolean).join(' · ');
     $('lineRef').textContent = refTxt;
     $('lineNext').textContent = you.finished ? 'סִיּוּם' : 'הַמְשֵׁךְ';
-    if (lastLitShown !== n) { lastLitShown = n; ignite(n); }
+    if (lastLitShown !== n) { lastLitShown = n; ignite(n, you.color); }
   }
   let lastLitShown = null, igniteT = [];
-  // אנימציית הדלקה: נר כבוי ← להבה נדלקת עם צליל ← רק אז מופיע ההסבר מהשיחה
-  function ignite(n) {
+  // אנימציית הדלקה: חנוכיה עם הנרות הקודמים דולקים ← הנר החדש נדלק עם צליל וזוהר ← רק אז ההסבר מהשיחה
+  function ignite(n, color) {
     igniteT.forEach(clearTimeout); igniteT = [];
     const v = $('vLine'), c = $('lineCandle');
-    v.classList.add('pre'); c.classList.remove('lit-anim');
-    igniteT.push(setTimeout(() => { c.classList.add('lit-anim'); Sfx.candle(n); }, 700));
-    igniteT.push(setTimeout(() => v.classList.remove('pre'), 2600));
+    v.classList.add('pre');
+    c.innerHTML = Art.menorahSVG(color);
+    c.querySelectorAll('[data-c]').forEach((g) => { const k = Number(g.dataset.c); g.querySelector('.lit-wrap').classList.toggle('off', !(k < n)); });
+    igniteT.push(setTimeout(() => {
+      const g = c.querySelector(`[data-c="${n}"]`); if (!g) return;
+      g.querySelector('.lit-wrap').classList.remove('off'); g.classList.add('newlit'); Sfx.candle(n);
+    }, 800));
+    igniteT.push(setTimeout(() => v.classList.remove('pre'), 2800));
   }
   $('lineNext').addEventListener('click', () => { Sfx.tap(); net.send({ t: 'next' }); });
 
   function showDone(you) {
     show('vDone');
     $('doneAv').innerHTML = Art.avatar(you);
-    $('doneTitle').textContent = you.rank === 1 ? 'הִגַּעְתֶּם רִאשׁוֹנִים לָאוֹר!' : 'כָּל הַנֵּרוֹת דּוֹלְקִים!';
-    $('doneMsg').textContent = `מָקוֹם ${you.rank} · זְמַן ${Net.fmt(you.finalMs)}`;
+    if (you.finished) {
+      $('doneTitle').textContent = you.rank === 1 ? 'הִגַּעְתֶּם רִאשׁוֹנִים לָאוֹר!' : 'כָּל הַנֵּרוֹת דּוֹלְקִים!';
+      $('doneMsg').textContent = `מָקוֹם ${you.rank} · זְמַן ${Net.fmt(you.finalMs)}`;
+    } else { $('doneTitle').textContent = 'הַמִּשְׂחָק הִסְתַּיֵּם'; $('doneMsg').textContent = 'הַבִּיטוּ בַּמָּסָךְ הַגָּדוֹל'; }
+    const h = content && content.hiddurim, box = $('vowBox');
+    if (!h || !you.finished) { box.classList.add('hide'); return; }
+    box.classList.remove('hide');
+    $('vowPrompt').textContent = you.vow != null ? 'הַהִדּוּר שֶׁלָּכֶם (אֶפְשָׁר לְשַׁנּוֹת):' : h.prompt;
+    const L = $('vowList'), sig = you.vow + '|' + h.items.length;
+    if (L.dataset.sig === sig) return; L.dataset.sig = sig; L.innerHTML = '';
+    h.items.forEach((t, i) => {
+      const b = document.createElement('button'); b.textContent = t; if (you.vow === i) b.className = 'sel';
+      b.onclick = () => { Sfx.good(); net.send({ t: 'vow', i }); };
+      L.appendChild(b);
+    });
   }
 
   $('cardGo').addEventListener('click', () => {

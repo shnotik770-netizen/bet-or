@@ -197,16 +197,32 @@
 
   /* ---------- מצב ---------- */
   const LABEL = { lobby: 'לוֹבִּי: מִצְטָרְפִים', intro: 'הַפְתָּחָה', running: 'הַמֵּרוֹץ בְּעִצּוּמוֹ', paused: 'מֻשְׁהֶה', finished: 'הַמֵּרוֹץ נִגְמַר' };
+  /* ---------- מסך סיום ---------- */
+  let CONTENT = null;
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  function renderFinale(st) {
+    const fin = st.families.filter((f) => f.rank).sort((a, b) => a.rank - b.rank);
+    const rest = st.families.filter((f) => !f.rank);
+    const vowTxt = (f) => (f.vow != null && CONTENT && CONTENT.hiddurim && CONTENT.hiddurim.items[f.vow]) || '';
+    const pod = [fin[1], fin[0], fin[2]].filter(Boolean);
+    $('podium').innerHTML = pod.map((f) => `<div class="pc p${f.rank}" style="--c:${Art.COLORS[f.color].hex}">${f.rank === 1 ? crownSVG : ''}<div class="pav">${Art.avatar(f)}</div><div class="pnm">${esc(f.name)}</div><div class="ptm">${Net.fmt(f.finalMs)}</div><div class="pbar"><b>${f.rank}</b></div></div>`).join('');
+    $('rank').innerHTML = fin.concat(rest).map((f) => `<div class="rr" style="--c:${Art.COLORS[f.color].hex}"><b class="rn">${f.rank || '–'}</b><span class="rav">${Art.avatar(f)}</span><span class="rnm">${esc(f.name)}${f.nick ? ' · ' + esc(f.nick) : ''}</span><span class="rt">${f.rank ? Net.fmt(f.finalMs) : 'לֹא סִיְּמוּ'}</span><span class="rv">${esc(vowTxt(f))}</span></div>`).join('');
+    const aw = st.awards || {}, byId = (id) => st.families.find((f) => f.id === id);
+    $('awards').innerHTML = [aw.lit, aw.gold].filter(Boolean).map((a, i) => `<div class="aw"><div class="at">${a.label}</div><div class="an">${a.ids.map((id) => esc(byId(id).name)).join(' · ')}</div><div class="ac">${a.value}</div></div>`).join('') || '<div class="aw"><div class="at">הַפְּרָסִים יוֹפִיעוּ כְּשֶׁיִּשְׁלְחוּ מַתָּנוֹת</div></div>';
+    if (CONTENT) $('talkMap').innerHTML = CONTENT.stages.map((s) => `<li><span>${esc(s.line.text)}</span></li>`).join('') + `<li class="src">${esc(CONTENT.source.title)}</li>`;
+  }
   function onState(st) {
     S = st; srvOffset = st.serverNow - Date.now(); clock.set(st);
     const ph = st.phase;
     $('phaseLabel').textContent = LABEL[ph] || '';
     $('lobby').classList.toggle('hide', ph !== 'lobby');
     $('intro').classList.toggle('hide', ph !== 'intro');
-    $('board').classList.toggle('hide', !(ph === 'running' || ph === 'paused' || ph === 'finished'));
+    $('board').classList.toggle('hide', !(ph === 'running' || ph === 'paused'));
+    $('finale').classList.toggle('hide', ph !== 'finished');
     $('pauseOv').classList.toggle('hide', ph !== 'paused');
     if (ph === 'lobby') renderLobby(st);
-    if (ph === 'running' || ph === 'paused' || ph === 'finished') { renderBoard(st); renderTicker(st); }
+    if (ph === 'running' || ph === 'paused') { renderBoard(st); renderTicker(st); }
+    if (ph === 'finished') renderFinale(st);
     if (ph === 'lobby' && curPhase && curPhase !== 'lobby') { Object.keys(cells).forEach((k) => { cells[k].remove(); delete cells[k]; }); prevLit = {}; firstState = true; }
     if (curPhase !== ph) { curPhase = ph; syncMusic(); if (ph === 'running') Sfx.bonus(); }
     // איפוס משחק: ננקה תאים
@@ -231,10 +247,11 @@
   }
   function onEvent(ev) {
     if (ev.kind === 'beam') { Sfx.bonus(); beam(ev); }
+    if (ev.kind === 'finish') { Sfx.fanfare(); setTimeout(() => Sfx.bonus(), 900); }
     if (ev.kind === 'candle') { Sfx.candle(ev.n); if (ev.first) setTimeout(() => Sfx.fanfare(), 700); }
   }
 
-  fetch('/api/content').then((r) => r.json()).then((c) => { $('srcBar').textContent = 'הַשּׁוּרוֹת מִבֻּסָּסוֹת עַל ' + c.source.title; }).catch(() => {});
+  fetch('/api/content').then((r) => r.json()).then((c) => { CONTENT = c; if (S && S.phase === 'finished') renderFinale(S); $('srcBar').textContent = 'הַשּׁוּרוֹת מִבֻּסָּסוֹת עַל ' + c.source.title; }).catch(() => {});
   Net.connect({
     role: 'screen', onState, onEvent,
     onStatus: (on) => $('conn').classList.toggle('hide', on),

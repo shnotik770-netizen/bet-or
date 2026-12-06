@@ -21,6 +21,8 @@ c.intro.lines.forEach((l, i) => o.push(`| סצנת פתיחה, שורה ${i + 1}
 c.stages.forEach((s) => o.push(`| הוראה לפני שלב ${s.n} (${s.name}) | ${s.instruction} | ${s.instructionOrigin} |`));
 o.push(`| שלב 1: שמות המגדלים | ${c.stage1.towers.map((t) => t.name).join(', ')} | ${c.stage1.origin} |`);
 o.push(`| שלב 1: הודעות | ${c.stage1.wrong} · ${c.stage1.full} · ${c.stage1.bonusFloor} | נוסח המפיק |`);
+o.push('\n## רשימת ההידורים לשנה הקרובה (נוסח המפיק, טיוטה, לא מהשיחה: לאישור המשפיע)\n');
+c.hiddurim.items.forEach((t, i) => o.push(`${i + 1}. ${t}`));
 o.push('\n> הערה: בקוד הטלפון והמסך יש גם תוויות ממשק קצרות (כפתורים כמו "הַמְשֵׁךְ", "יַאלְלָה!", "מֻשְׁהֶה", "נְנַסֶּה שׁוּב") שהן נוסח המפיק בלבד ואינן מהשיחה.');
 fs.writeFileSync(path.join(__dirname, '..', 'CONTENT.md'), o.join('\n') + '\n');
 console.log('CONTENT.md נוצר');

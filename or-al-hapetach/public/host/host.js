@@ -21,8 +21,8 @@
     const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; c.appendChild(b); return b; };
     if (S.phase === 'lobby') { btn('▶ הַפְעָלַת פְּתִיחָה', 'alt', () => act('intro')); btn('התחל מירוץ', '', () => act('start')).disabled = !S.families.length; }
     if (S.phase === 'intro') btn('🏁 התחל מירוץ', '', () => act('start')).disabled = !S.families.length;
-    if (S.phase === 'running') btn('⏸ השהיה', 'alt', () => act('pause'));
-    if (S.phase === 'paused') btn('▶ המשך', '', () => act('resume'));
+    if (S.phase === 'running') { btn('⏸ השהיה', 'alt', () => act('pause')); btn('🏆 סיום והכרזה', 'alt', () => { if (confirm('לסיים עכשיו ולהכריז על התוצאות? משפחות שלא סיימו יופיעו בסוף.')) act('finish'); }); }
+    if (S.phase === 'paused') { btn('▶ המשך', '', () => act('resume')); btn('🏆 סיום והכרזה', 'alt', () => { if (confirm('לסיים עכשיו ולהכריז על התוצאות?')) act('finish'); }); }
 
     $('addFam').classList.toggle('hide', !(S.phase === 'lobby' || S.phase === 'intro') || S.families.length >= S.max);
     const L = $('list'); const ids = new Set();

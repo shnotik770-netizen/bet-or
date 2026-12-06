@@ -11,7 +11,7 @@
   window.Stages = window.Stages || {};
   window.Stages[8] = {
     mount(root, api) {
-      root.innerHTML = `<div class="kit"><div class="kit-center"><div class="s8-big" id="s8t">מַדְלִיקִים אֶת הַלֶּהָבָה</div><div class="s8-fl">${[0, 1, 2].map(() => `<svg viewBox="-30 -50 60 100">${Art.flameSVG(0, 0, 1)}</svg>`).join('')}</div><div class="s8-track"><div class="s8-zone"></div><div class="s8-cur"></div></div><button class="btn" id="s8b" style="min-height:90px;font-size:1.7rem;width:92%">🔥 עַכְשָׁיו!</button></div></div>`;
+      root.innerHTML = `<div class="kit"><div class="kit-center"><div class="s8-big" id="s8t">מַדְלִיקִים אֶת הַלֶּהָבָה</div><div class="s-expl">מַצְלִיחִים 3 הַדְלָקוֹת בַּתִּזְמוּן, וְאָז מַעֲבִירִים אֶת הַלֶּהָבָה לְמִשְׁפָּחָה שֶׁעוֹד לֹא הִגִּיעָה לַנֵּר הַשְּׁמִינִי. הִיא תְּקַבֵּל 15 שְׁנִיּוֹת בּוֹנוּס</div><div class="s8-fl">${[0, 1, 2].map(() => `<svg viewBox="-30 -50 60 100">${Art.flameSVG(0, 0, 1)}</svg>`).join('')}</div><div class="s8-track"><div class="s8-zone"></div><div class="s8-cur"></div></div><button class="btn" id="s8b" style="min-height:90px;font-size:1.7rem;width:92%">🔥 עַכְשָׁיו!</button></div></div>`;
       const box = root.querySelector('.kit-center'), track = root.querySelector('.s8-track'), zone = root.querySelector('.s8-zone'), cur = root.querySelector('.s8-cur'), t = root.querySelector('#s8t');
       const fl = [...root.querySelectorAll('.s8-fl svg')];
       let n = 0, pos = 0, dir = 1, speed = 0.8, zc = 0.5, zw = 0.16, dead = false, stage = 'hit', hintT = 0;
@@ -25,7 +25,7 @@
         stage = 'pass'; loop.stop();
         const list = api.others.filter((o) => !o.finished && o.lit < 7);
         if (!list.length) { t.textContent = 'כֻּלָּם כְּבָר קָרוֹבִים לַפֶּתַח!'; box.querySelectorAll('.s8-track,#s8b').forEach((e) => e.remove()); api.sfx.bonus(); return void setTimeout(() => !dead && api.done(), 1500); }
-        box.innerHTML = '<div class="s8-big">לְמִי מַעֲבִירִים אֶת הַלֶּהָבָה?</div><div class="kit-list"></div>';
+        box.innerHTML = '<div class="s8-big">לְמִי מַעֲבִירִים אֶת הַלֶּהָבָה?</div><div class="s-expl">הַמִּשְׁפָּחָה שֶׁתִּבָּחֵר תְּקַבֵּל 15 שְׁנִיּוֹת פָּחוֹת בַּזְּמַן הַסּוֹפִי</div><div class="kit-list"></div>';
         const L = box.querySelector('.kit-list');
         list.forEach((o) => {
           const b = document.createElement('button'); b.dataset.id = o.id;

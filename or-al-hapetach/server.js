@@ -65,7 +65,7 @@ function newFamily(b) {
     id: 'f' + rid(3), token: rid(12), name: b.name, nick: b.nick || '', icon: b.icon || null, preset: !!b.preset,
     color: b.color, char: b.char, connected: !!b.connected,
     lit: 0, stage: 1, awaiting: false, finishedMs: null, adjustMs: 0, hints: 0, skips: 0,
-    times: [], stageStartMs: 0, stats: { drops: 0, flames: 0 }, vow: null,
+    times: [], stageStartMs: 0, stats: { drops: 0, flames: 0, sent: 0 }, vow: null,
   };
 }
 const seedFamilies = () => PRESETS.map((p, i) => {
@@ -143,8 +143,25 @@ function pubFamily(f, rk) {
     awaiting: !!f.awaiting, finished: f.finishedMs != null,
     finalMs: finalMs(f), rank: rk[f.id] || null,
     adjustMs: f.adjustMs || 0, hints: f.hints || 0, skips: f.skips || 0,
-    stats: f.stats, stageStartMs: f.stageStartMs, times: f.times,
+    stats: f.stats, stageStartMs: f.stageStartMs, times: f.times, vow: f.vow == null ? null : f.vow,
   };
+}
+function awards() {
+  const top = (key, label, minV = 1) => {
+    const v = S.families.map((f) => ({ id: f.id, v: key(f) }));
+    const m = Math.max(0, ...v.map((x) => x.v));
+    return m >= minV ? { label, value: m, ids: v.filter((x) => x.v === m).map((x) => x.id) } : null;
+  };
+  return {
+    lit: top((f) => (f.stats.sent || 0), 'הַמִּשְׁפָּחָה שֶׁהֵאִירָה הֲכִי הַרְבֵּה'),
+    gold: top((f) => f.stats.drops || 0, 'יְדַיִם זְהוּבוֹת (הֲכִי הַרְבֵּה טִפּוֹת)'),
+  };
+}
+function checkFinish() {
+  if (S.phase === 'running' && S.families.length && S.families.every((x) => x.finishedMs != null && !x.awaiting)) {
+    S.accMs = gameMs(); S.runSince = null; S.phase = 'finished';
+    emit({ kind: 'finish' });
+  }
 }
 function baseState() {
   const rk = ranks();
@@ -153,6 +170,7 @@ function baseState() {
     gameMs: gameMs(), serverNow: Date.now(),
     families: S.families.map((f) => pubFamily(f, rk)),
     lastLine: S.lastLine,
+    awards: S.phase === 'finished' ? awards() : null,
     max: MAX_FAMILIES, preset: true,
   };
 }
@@ -277,8 +295,10 @@ function onPlay(c, m) {
     if (completeStage(me, Number(m.stage), 'play')) broadcast();
     else pushState(c);
   } else if (m.t === 'next') {
-    if (me.awaiting && me.finishedMs == null) { me.awaiting = false; broadcast(); }
-    else if (me.awaiting) { me.awaiting = false; broadcast(); }
+    if (me.awaiting) { me.awaiting = false; checkFinish(); broadcast(); }
+  } else if (m.t === 'vow') {
+    const n = (CONTENT.hiddurim && CONTENT.hiddurim.items || []).length;
+    if (me.finishedMs != null || S.phase === 'finished') { const i = Number(m.i); if (Number.isInteger(i) && i >= 0 && i < n) { me.vow = i; broadcast(); } }
   } else if (m.t === 'stat') {
     if (m.kind === 'drop') me.stats.drops++;
     if (m.kind === 'flame') me.stats.flames++;
@@ -292,11 +312,13 @@ function onPlay(c, m) {
       if (m.kind === 'hint') familyClients(to.id).forEach((p) => send(p, { t: 'hint', stage: to.stage }));
       else to.adjustMs = (to.adjustMs || 0) - 10000;
       familyClients(to.id).forEach((p) => send(p, { t: 'gift', from: me.name, kind: m.kind === 'hint' ? 'hint' : 'time' }));
+      me.stats.sent = (me.stats.sent || 0) + 1;
       emit({ kind: 'beam', type: 'gift', from: me.id, to: to.id });
     } else {
       if (me.stage !== 8 || to.lit >= 7) return;
       to.adjustMs = (to.adjustMs || 0) - 15000;
       familyClients(to.id).forEach((p) => send(p, { t: 'gift', from: me.name, kind: 'flame' }));
+      me.stats.sent = (me.stats.sent || 0) + 1;
       emit({ kind: 'beam', type: 'flame', from: me.id, to: to.id });
     }
     broadcast();
@@ -319,6 +341,9 @@ function onHost(c, m) {
         S.families.forEach((x) => { x.stageStartMs = 0; });
         emit({ kind: 'start' });
       }
+      break;
+    case 'finish':
+      if (S.phase === 'running' || S.phase === 'paused') { S.accMs = gameMs(); S.runSince = null; S.phase = 'finished'; emit({ kind: 'finish' }); }
       break;
     case 'pause':
       if (S.phase === 'running') { S.accMs = gameMs(); S.runSince = null; S.phase = 'paused'; }
@@ -367,7 +392,7 @@ function onHost(c, m) {
       break;
     case 'newGame': {
       clients.forEach((p) => { if (p.role === 'play') send(p, { t: 'reset' }); });
-      S.families.forEach((x) => Object.assign(x, { lit: 0, stage: 1, awaiting: false, finishedMs: null, adjustMs: 0, hints: 0, skips: 0, times: [], stageStartMs: 0, stats: { drops: 0, flames: 0 } }));
+      S.families.forEach((x) => Object.assign(x, { lit: 0, stage: 1, awaiting: false, finishedMs: null, adjustMs: 0, hints: 0, skips: 0, times: [], stageStartMs: 0, stats: { drops: 0, flames: 0, sent: 0 }, vow: null }));
       Object.assign(S, { phase: 'lobby', introAt: null, accMs: 0, runSince: null, lastLine: null, finishOrder: [] });
       break;
     }
@@ -386,10 +411,7 @@ function onHost(c, m) {
       break;
     default: return;
   }
-  // סיום אוטומטי כשכל המשפחות סיימו
-  if (S.phase === 'running' && S.families.length && S.families.every((x) => x.finishedMs != null && !x.awaiting)) {
-    /* נשאר 'running' עד שכולן אישרו את השורה האחרונה */
-  }
+  checkFinish();
   broadcast();
 }
 

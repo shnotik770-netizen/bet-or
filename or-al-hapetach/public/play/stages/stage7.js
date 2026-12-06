@@ -17,7 +17,7 @@
       function pick() {
         const list = cands();
         if (!list.length) { box.innerHTML = '<div class="s7-t">אֵין עַכְשָׁיו לְמִי לִשְׁלֹחַ טִפָּה.<br>הַטִּפָּה נִשְׁמֶרֶת אֶצְלֵנוּ…</div>'; return wait(6); }
-        box.innerHTML = '<div class="s7-t">לְמִי שׁוֹלְחִים טִפָּה?</div><div class="kit-list"></div>';
+        box.innerHTML = '<div class="s7-t">לְמִי שׁוֹלְחִים טִפָּה?</div><div class="s-expl">שׁוֹלְחִים מַתָּנָה לְמִשְׁפָּחָה אַחֶרֶת כְּדֵי לַעֲזֹר לָהּ. הַשְּׁלִיחָה לוֹקַחַת 20 שְׁנִיּוֹת שֶׁל הַמְתָּנָה</div><div class="kit-list"></div>';
         const L = box.querySelector('.kit-list');
         list.forEach((o) => {
           const b = document.createElement('button'); b.dataset.id = o.id;
@@ -28,7 +28,7 @@
         });
       }
       function kind() {
-        box.innerHTML = `<div class="s7-t"></div><div class="s7-kind"><button class="btn" data-k="time">⏱ 10 שְׁנִיּוֹת<br>מַתָּנָה</button><button class="btn alt" data-k="hint">💡 רֶמֶז<br>לַשָּׁלָב</button></div>`;
+        box.innerHTML = `<div class="s7-t"></div><div class="s-expl">בּוֹנוּס: הַמִּשְׁפָּחָה מְקַבֶּלֶת 10 שְׁנִיּוֹת פָּחוֹת בַּזְּמַן הַסּוֹפִי.<br>רֶמֶז: הִיא מְקַבֶּלֶת רֶמֶז בַּשָּׁלָב שֶׁלָּהּ.</div><div class="s7-kind"><button class="btn" data-k="time">⏱ 10 שְׁנִיּוֹת<br>מַתָּנָה</button><button class="btn alt" data-k="hint">💡 רֶמֶז<br>לַשָּׁלָב</button></div>`;
         box.querySelector('.s7-t').textContent = `מָה שׁוֹלְחִים ל${target.name}?`;
         box.querySelectorAll('button').forEach((b) => { b.onclick = () => { api.send({ t: 'gift', to: target.id, kind: b.dataset.k }); api.sfx.bonus(); wait(WAIT); }; });
       }

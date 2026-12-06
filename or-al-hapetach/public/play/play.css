@@ -45,7 +45,7 @@ html { font-size: 17px; }
 #penaltyBox { font-size: 1.6rem; } #penaltyBox b { display: block; font-size: 5rem; color: var(--gold); line-height: 1.1; }
 
 /* כרטיס שורה */
-.lineCandle { width: 90px; }
+.lineCandle { width: min(78vw, 300px); }
 .lineTitle { font-size: 1.9rem; font-weight: 800; color: var(--gold); }
 .lineCard { background: var(--cream); color: var(--ink); border-radius: 26px; padding: 1.1rem 1.2rem; font-size: 1.5rem; line-height: 1.5; font-weight: 600; box-shadow: 0 8px 0 #a58b52, 0 14px 24px #0007; max-width: 26rem; }
 .lineCard p { margin: 0; }
@@ -59,8 +59,15 @@ html { font-size: 17px; }
 .srcNote { font-size: .85rem; opacity: .7; text-align: center; max-width: 24rem; }
 .lineCard, #lineNext, .lineTitle, .srcNote { transition: opacity .8s, transform .8s; }
 #vLine.pre .lineCard, #vLine.pre #lineNext, #vLine.pre .lineTitle, #vLine.pre .srcNote { opacity: 0; transform: translateY(16px); pointer-events: none; }
-#vLine.pre .lineCandle .flame { visibility: hidden; }
-.lineCandle.lit-anim .flame { visibility: visible; animation: igniteIn 1s cubic-bezier(.2, 1.5, .4, 1) both, flicker .9s 1s infinite ease-in-out; }
-.lineCandle.lit-anim svg { animation: glowUp 1.6s ease-out both; }
+.lineCandle .newlit .flame { animation: igniteIn 1s cubic-bezier(.2, 1.5, .4, 1) both, flicker .9s 1s infinite ease-in-out; }
+.lineCandle .newlit .lit-wrap circle { animation: glowRing 1.8s ease-out both; transform-box: fill-box; transform-origin: center; }
+@keyframes glowRing { from { transform: scale(.2); opacity: 0; } 40% { transform: scale(3.2); opacity: 1; } to { transform: scale(1.4); opacity: .8; } }
 @keyframes igniteIn { from { transform: scale(0); opacity: 0; } 55% { transform: scale(1.6); opacity: 1; } to { transform: scale(1); } }
-@keyframes glowUp { from { filter: drop-shadow(0 0 0 #ffd86b00); } 50% { filter: drop-shadow(0 0 34px #ffd86bdd); } to { filter: drop-shadow(0 0 16px #ffd86b99); } }
+
+.vowBox { width: 100%; max-width: 26rem; } .vowPrompt { font-weight: 800; margin-bottom: .4rem; }
+.vowList { display: flex; flex-direction: column; gap: 6px; max-height: 42vh; overflow-y: auto; }
+.vowList button { border: 0; border-radius: 14px; padding: 10px 12px; font-family: inherit; font-weight: 700; font-size: 1rem; background: var(--cream); color: var(--ink); text-align: right; }
+.vowList button.sel { background: var(--gold); box-shadow: 0 0 0 3px #fff; }
+.s-expl { font-size: 1rem; opacity: .85; font-weight: 600; max-width: 22rem; }
+
+.lit-wrap.off { display: none; }

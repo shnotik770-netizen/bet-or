@@ -59,10 +59,9 @@ const state = (p, w) => p.evaluate((x) => JSON.parse(JSON.stringify(window[x].st
   const hc = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
   const host = await hc.newPage(); watch(host, 'host');
   await host.goto(`${BASE}/host?key=${KEY}`); await host.waitForSelector('.fam');
-  const answers = ['משפחת כהן-לוי', 'הנמרים'];
-  host.on('dialog', (d) => d.accept(answers.shift()));
   await host.click('.fam:nth-of-type(1) .fr');
-  await host.click('.fam.open button:has-text("שם וכינוי")');
+  await host.click('.fam.open button:has-text("עריכה")');
+  await host.fill('#fName', 'משפחת כהן-לוי'); await host.fill('#fNick', 'הנמרים'); await host.click('#fSave');
   await sleep(700);
   const s2 = await state(scr, '__screen');
   check('מנחה: שינוי שם וכינוי מתעדכן במסך', s2.families[0].name === 'משפחת כהן-לוי' && s2.families[0].nick === 'הנמרים');
