@@ -3,7 +3,7 @@
   const clock = Net.clock();
   let S = null, prevLit = {}, firstState = true, srvOffset = 0, curPhase = null;
 
-  $('brandFlame').innerHTML = Art.flameSVG(0, 6, 0.9);
+  $('brandIcon').innerHTML = Art.menorahIcon(64);
   fetch('/api/info').then((r) => r.json()).then((i) => { $('qrurl').textContent = i.playUrl.replace('http://', ''); });
   $('qr').src = '/api/qr/play.svg';
 
@@ -49,11 +49,13 @@
     [...el.children].forEach((slot, i) => {
       const f = st.families[i];
       if (!f) { slot.className = 'slot'; slot.innerHTML = 'מְחַכִּים לְמִשְׁפָּחָה…'; slot.dataset.id = ''; return; }
-      if (slot.dataset.id === f.id && slot.dataset.n === f.name) return;
-      slot.dataset.id = f.id; slot.dataset.n = f.name;
+      const key = [f.name, f.nick, f.connected, f.icon].join('|');
+      if (slot.dataset.id === f.id && slot.dataset.n === key) return;
+      slot.dataset.id = f.id; slot.dataset.n = key;
       slot.className = 'slot full'; slot.style.setProperty('--c', Art.COLORS[f.color].hex);
-      slot.innerHTML = `<div class="av">${Art.charSVG(f.char, f.color)}</div><div class="nm"></div>`;
-      slot.querySelector('.nm').textContent = f.name;
+      slot.innerHTML = `<div class="av">${Art.avatar(f)}</div><div class="nm"></div><div class="nick"></div>`;
+      slot.querySelector('.nm').textContent = f.name; slot.querySelector('.nick').textContent = f.nick || '';
+      slot.classList.toggle('dim', !f.connected);
     });
   }
 
@@ -67,10 +69,11 @@
       if (!c) {
         c = document.createElement('div'); c.className = 'fam'; c.dataset.id = f.id;
         c.style.setProperty('--c', Art.COLORS[f.color].hex);
-        c.innerHTML = `<div class="fh"><div class="av">${Art.charSVG(f.char, f.color)}</div><div class="nm"></div><div class="meta"></div><div class="badge hide"></div></div>${Art.menorahSVG(f.color)}`;
+        c.innerHTML = `<div class="fh"><div class="av">${Art.avatar(f)}</div><div class="nm"></div><div class="nick"></div><div class="meta"></div><div class="badge hide"></div></div>${Art.menorahSVG(f.color)}`;
         grid.appendChild(c); cells[f.id] = c;
       }
       const nmEl = c.querySelector('.nm'); nmEl.textContent = f.name; nmEl.classList.toggle('long', f.name.length > 8);
+      const nk = c.querySelector('.nick'); nk.textContent = f.nick || ''; nk.classList.toggle('hide', !f.nick);
       const meta = c.querySelector('.meta');
       meta.innerHTML = (f.finished ? 'סִיֵּם' : `נֵרוֹת ${f.lit}/8`) + `<span class="dot ${f.connected ? '' : 'off'}"></span>`;
       c.classList.toggle('dim', !f.connected && !f.finished);
@@ -93,7 +96,7 @@
     });
     // סדר תצוגה קבוע לפי הצטרפות; התאמת רשת לפי מספר המשפחות
     const n = st.families.length;
-    grid.style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(n / 3))}, 1fr)`;
+    grid.style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(n / 3))}, minmax(0, 1fr))`;
   }
   function renderTicker(st) {
     const t = $('ticker');
@@ -101,7 +104,7 @@
     if (!L) { t.classList.add('hide'); return; }
     const f = st.families.find((x) => x.id === L.famId);
     t.classList.remove('hide');
-    t.innerHTML = `<div class="av">${f ? Art.charSVG(f.char, f.color) : ''}</div><div><b></b> <span class="ln"></span> <span class="ref"></span></div>`;
+    t.innerHTML = `<div class="av">${f ? Art.avatar(f) : ''}</div><div><b></b> <span class="ln"></span> <span class="ref"></span></div>`;
     t.querySelector('b').textContent = `${L.name} · נֵר ${L.n}:`;
     t.querySelector('.ln').textContent = L.text;
     const refTxt = [L.ref, L.status].filter(Boolean).join(' · ');

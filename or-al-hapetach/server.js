@@ -36,6 +36,37 @@ const BASE_URL = `http://${HOST_ADDR}:${PORT}`;
 
 /* ---------- מצב המשחק ---------- */
 const rid = (n = 6) => crypto.randomBytes(n).toString('hex');
+/* ---------- משפחות מוגדרות מראש (אופציונלי): content/families.json ---------- */
+const FAMILIES_FILE = process.env.FAMILIES_FILE
+  ? path.resolve(process.env.FAMILIES_FILE) : path.join(__dirname, 'content', 'families.json');
+const ICON_RE = /^[\w.\-]+\.(png|jpe?g|webp|svg)$/i;
+function loadPresets() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(FAMILIES_FILE, 'utf8'));
+    const list = Array.isArray(raw) ? raw : raw.families;
+    return (list || []).slice(0, MAX_FAMILIES).map((p, i) => ({
+      name: nameOk(p.name, 22) || 'משפחה ' + (i + 1),
+      nick: nameOk(p.nickname || p.nick || '', 24),
+      color: Number.isInteger(p.color) && p.color >= 0 && p.color < 9 ? p.color : i,
+      char: i,
+      icon: typeof p.icon === 'string' && ICON_RE.test(p.icon) ? p.icon : null,
+    }));
+  } catch (e) {
+    if (e.code !== 'ENOENT') console.error('קובץ המשפחות לא נקרא:', e.message);
+    return [];
+  }
+}
+const PRESETS = loadPresets();
+function newFamily(b) {
+  return {
+    id: 'f' + rid(3), token: rid(12), name: b.name, nick: b.nick || '', icon: b.icon || null, preset: !!b.preset,
+    color: b.color, char: b.char, connected: !!b.connected,
+    lit: 0, stage: 1, awaiting: false, finishedMs: null, adjustMs: 0, hints: 0, skips: 0,
+    times: [], stageStartMs: 0, stats: { drops: 0, flames: 0 }, vow: null,
+  };
+}
+const seedFamilies = () => PRESETS.map((p) => newFamily(Object.assign({}, p, { preset: true })));
+
 let S = freshState();
 
 function freshState() {
@@ -45,7 +76,7 @@ function freshState() {
     introAt: null,
     accMs: 0, // זמן משחק שנצבר
     runSince: null, // תחילת הקטע הרץ הנוכחי
-    families: [],
+    families: seedFamilies(),
     lastLine: null,
     finishOrder: [],
     seq: 0,
@@ -64,6 +95,7 @@ function load() {
       S.phase = 'paused';
       S.runSince = null;
     }
+    if (!S.families.length && PRESETS.length) S.families = seedFamilies();
     S.families.forEach((f) => { f.connected = false; });
   } catch (_) { /* מצב חדש */ }
 }
@@ -99,7 +131,7 @@ function ranks() {
 }
 function pubFamily(f, rk) {
   return {
-    id: f.id, name: f.name, color: f.color, char: f.char,
+    id: f.id, name: f.name, nick: f.nick || '', icon: f.icon ? '/families/' + f.icon : null, color: f.color, char: f.char,
     connected: !!f.connected, lit: f.lit, stage: f.stage,
     awaiting: !!f.awaiting, finished: f.finishedMs != null,
     finalMs: finalMs(f), rank: rk[f.id] || null,
@@ -114,7 +146,7 @@ function baseState() {
     gameMs: gameMs(), serverNow: Date.now(),
     families: S.families.map((f) => pubFamily(f, rk)),
     lastLine: S.lastLine,
-    max: MAX_FAMILIES,
+    max: MAX_FAMILIES, preset: PRESETS.length > 0,
   };
 }
 function stateFor(client) {
@@ -128,10 +160,10 @@ function stateFor(client) {
     const you = f ? st.families.find((x) => x.id === f.id) : null;
     const line = you && you.awaiting ? lineFor(you.lit) : null;
     return {
-      phase: st.phase, introAt: st.introAt, gameMs: st.gameMs, serverNow: st.serverNow, max: MAX_FAMILIES,
+      phase: st.phase, introAt: st.introAt, gameMs: st.gameMs, serverNow: st.serverNow, max: MAX_FAMILIES, preset: PRESETS.length > 0,
       you, youLine: line ? Object.assign({}, line, { n: you.lit }) : null,
       took: { chars: S.families.map((x) => x.char), colors: S.families.map((x) => x.color) },
-      claimable: f ? [] : S.families.filter((x) => !x.connected).map((x) => ({ id: x.id, name: x.name, color: x.color, char: x.char })),
+      claimable: f ? [] : S.families.filter((x) => !x.connected).map((x) => ({ id: x.id, name: x.name, nick: x.nick || '', icon: x.icon ? '/families/' + x.icon : null, color: x.color, char: x.char })),
       rankInfo: you ? { rank: you.rank, total: S.families.filter((x) => x.finishedMs != null).length } : null,
     };
   }
@@ -178,8 +210,8 @@ function completeStage(f, stage, by) {
   return true;
 }
 
-function nameOk(n) {
-  n = String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14);
+function nameOk(n, max = 14) {
+  n = String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max);
   return n;
 }
 
@@ -209,16 +241,13 @@ function onMessage(c, m) {
 function onPlay(c, m) {
   const me = c.fid && S.families.find((x) => x.id === c.fid);
   if (m.t === 'join' && !me) {
+    if (PRESETS.length) return send(c, { t: 'err', code: 'presetOnly' });
     const name = nameOk(m.name);
     const color = Number(m.color), ch = Number(m.char);
     if (!name || !(color >= 0 && color < 9) || !(ch >= 0 && ch < 9)) return send(c, { t: 'err', code: 'invalid' });
     if (S.families.length >= MAX_FAMILIES) return send(c, { t: 'err', code: 'full' });
     if (S.families.some((x) => x.color === color || x.char === ch)) return send(c, { t: 'err', code: 'taken' });
-    const f = {
-      id: 'f' + rid(3), token: rid(12), name, color, char: ch, connected: true,
-      lit: 0, stage: 1, awaiting: false, finishedMs: null, adjustMs: 0, hints: 0, skips: 0,
-      times: [], stageStartMs: 0, stats: { drops: 0, flames: 0 }, vow: null,
-    };
+    const f = newFamily({ name, color, char: ch, connected: true });
     S.families.push(f);
     c.fid = f.id;
     send(c, { t: 'hi', token: f.token });
@@ -278,6 +307,9 @@ function onHost(c, m) {
       break;
     case 'adjust':
       if (f) f.adjustMs = (f.adjustMs || 0) + Math.round(Number(m.sec) || 0) * 1000;
+      break;
+    case 'rename':
+      if (f) { const n = nameOk(m.name, 22); if (n) f.name = n; if (typeof m.nick === 'string') f.nick = nameOk(m.nick, 24); }
       break;
     case 'release':
       if (f) {
@@ -360,6 +392,8 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log('  משפחות   : ' + BASE_URL + '/play');
   console.log('  מנחה     : ' + BASE_URL + '/host?key=' + S.hostKey);
   console.log('  (במסך הגדול: לחיצה על H מציגה QR למנחה)\n');
+  PRESETS.filter((p) => p.icon && !fs.existsSync(path.join(pub, 'families', p.icon))).forEach((p) => console.log(`  ⚠ חסר קובץ אייקון: public/families/${p.icon} (${p.name})`));
+  if (PRESETS.length) console.log(`  משפחות מוגדרות מראש: ${PRESETS.length} (${path.basename(FAMILIES_FILE)})\n`);
   const u = unverified();
   if (u.length) console.log(`  ⚠ ${u.length} שורות מהשיחה (שלבים ${u.join(',')}) טרם אומתו מול המקור. ראו CONTENT.md\n`);
 });

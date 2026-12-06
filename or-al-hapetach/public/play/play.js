@@ -49,12 +49,17 @@
     const ok = $('nameIn').value.trim().length > 0 && sel.color != null && sel.char != null;
     $('joinBtn').disabled = !ok;
     const cl = (S && S.claimable) || [];
+    const preset = !!(S && S.preset);
+    $('joinForm').classList.toggle('hide', preset);
+    $('presetHead').classList.toggle('hide', !preset);
+    $('presetNone').classList.toggle('hide', !(preset && !cl.length));
     $('claimBox').classList.toggle('hide', !cl.length);
+    $('claimLbl').textContent = preset ? '' : 'הַטֶּלֶפוֹן הִתְנַתֵּק? בּוֹחֲרִים אֶת הַמִּשְׁפָּחָה:';
     $('claimList').innerHTML = '';
     cl.forEach((f) => {
       const b = document.createElement('button');
-      b.innerHTML = `<span class="mini">${Art.charSVG(f.char, f.color, 48)}</span><span></span>`;
-      b.lastChild.textContent = f.name;
+      b.innerHTML = `<span class="mini">${Art.avatar(f, 48)}</span><span></span>`;
+      b.lastChild.textContent = f.name + (f.nick ? ' · ' + f.nick : '');
       b.onclick = () => net.send({ t: 'claim', id: f.id });
       $('claimList').appendChild(b);
     });
@@ -110,8 +115,8 @@
     if (!you) { unmount(); show('vJoin'); buildJoin(); return; }
     if (S.phase === 'lobby' || S.phase === 'intro') {
       unmount(); show('vWait');
-      $('waitAv').innerHTML = Art.charSVG(you.char, you.color);
-      $('waitName').textContent = you.name;
+      $('waitAv').innerHTML = Art.avatar(you);
+      $('waitName').textContent = you.name + (you.nick ? ' · ' + you.nick : '');
       $('waitMsg').textContent = S.phase === 'intro' ? 'מַבִּיטִים בַּמָּסָךְ הַגָּדוֹל' : 'מַמְתִּינִים לַמַּנְחֶה…';
       return;
     }
@@ -160,7 +165,7 @@
 
   function showDone(you) {
     show('vDone');
-    $('doneAv').innerHTML = Art.charSVG(you.char, you.color);
+    $('doneAv').innerHTML = Art.avatar(you);
     $('doneTitle').textContent = you.rank === 1 ? 'הִגַּעְתֶּם רִאשׁוֹנִים לָאוֹר!' : 'כָּל הַנֵּרוֹת דּוֹלְקִים!';
     $('doneMsg').textContent = `מָקוֹם ${you.rank} · זְמַן ${Net.fmt(you.finalMs)}`;
   }
@@ -183,7 +188,7 @@
     onMsg(m) {
       if (m.t === 'hi' && m.token) localStorage.setItem(TOKEN_KEY, m.token);
       if (m.t === 'badToken' || m.t === 'kicked') { localStorage.removeItem(TOKEN_KEY); cardSeenStage = null; if (m.t === 'kicked') { S = Object.assign({}, S, { you: null }); render(); } }
-      if (m.t === 'err') { const e = $('joinErr'); e.classList.remove('hide'); e.textContent = { taken: 'הצבע או הדמות כבר נבחרו. בוחרים אחרים.', full: 'כל 9 המשפחות כבר הצטרפו.', invalid: 'חסר שם, צבע או דמות.', notClaimable: 'המשפחה הזאת עדיין מחוברת.' }[m.code] || 'שגיאה'; setTimeout(() => e.classList.add('hide'), 3500); }
+      if (m.t === 'err') { const e = $('joinErr'); e.classList.remove('hide'); e.textContent = { taken: 'הצבע או הדמות כבר נבחרו. בוחרים אחרים.', full: 'כל 9 המשפחות כבר הצטרפו.', invalid: 'חסר שם, צבע או דמות.', presetOnly: 'המשפחות הוגדרו מראש. בוחרים את המשפחה מהרשימה.', notClaimable: 'המשפחה הזאת עדיין מחוברת.' }[m.code] || 'שגיאה'; setTimeout(() => e.classList.add('hide'), 3500); }
       if (m.t === 'hint' && mounted && mounted.inst && mounted.inst.hint) { Sfx.bonus(); mounted.inst.hint(); }
     },
     onStatus(on) { $('conn').classList.toggle('hide', on); },

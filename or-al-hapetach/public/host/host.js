@@ -34,15 +34,16 @@
       const pips = Array.from({ length: 8 }, (_, i) => `<i class="${i < f.lit ? 'on' : ''}"></i>`).join('');
       const stat = f.finished ? `סִיֵּם #${f.rank} · ${Net.fmt(f.finalMs)}` : (S.phase === 'lobby' || S.phase === 'intro' ? 'מחכה' : `נֵר ${f.stage}${f.awaiting ? ' (קורא)' : ''}`);
       const adj = f.adjustMs ? ` · תיקון ${f.adjustMs > 0 ? '+' : ''}${f.adjustMs / 1000}ש׳` : '';
-      el.innerHTML = `<div class="fr"><div class="av">${Art.charSVG(f.char, f.color)}</div><div class="nm"></div><div class="st">${stat}<span class="dot ${f.connected ? '' : 'off'}"></span></div></div>
+      el.innerHTML = `<div class="fr"><div class="av">${Art.avatar(f)}</div><div class="nm"></div><div class="st">${stat}<span class="dot ${f.connected ? '' : 'off'}"></span></div></div>
         <div class="pips">${pips}</div><div class="det">רמזים: ${f.hints} · דילוגים: ${f.skips}${adj} · טיפות ${f.stats.drops} · להבות ${f.stats.flames}</div>
         <div class="act"></div>`;
-      el.querySelector('.nm').textContent = f.name;
+      el.querySelector('.nm').textContent = f.name + (f.nick ? ' · ' + f.nick : '');
       el.querySelector('.fr').onclick = () => { open.has(f.id) ? open.delete(f.id) : open.add(f.id); render(); };
       const A = el.querySelector('.act');
       const ab = (t, cls, fn) => { const b = document.createElement('button'); b.textContent = t; if (cls) b.className = cls; b.onclick = (e) => { e.stopPropagation(); fn(); }; A.appendChild(b); };
       ab('💡 רמז', '', () => { act('hint', { id: f.id }); toast('נשלח רמז ל' + f.name); });
       ab('⏭ דלג שלב', '', () => { if (confirm(`לדלג בשביל ${f.name} על נר ${f.stage}?`)) act('skip', { id: f.id }); });
+      ab('✏️ שם וכינוי', '', () => { const n = prompt('שם המשפחה', f.name); if (n === null) return; const k = prompt('כינוי (תגית)', f.nick || ''); act('rename', { id: f.id, name: n, nick: k === null ? undefined : k }); });
       ab('+10 ש׳', '', () => act('adjust', { id: f.id, sec: 10 }));
       ab('−10 ש׳', '', () => act('adjust', { id: f.id, sec: -10 }));
       ab('🔌 שחרר טלפון', 'd', () => { if (confirm('לנתק את הטלפון של ' + f.name + '? הוא יוכל להתחבר מחדש מטלפון חדש.')) act('release', { id: f.id }); });

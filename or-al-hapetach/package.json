@@ -7,9 +7,13 @@
   "scripts": {
     "start": "node server.js",
     "content": "node scripts/make-content-md.js",
-    "test:e2e": "node tests/e2e.js"
+    "test:e2e": "node tests/e2e.js",
+    "demo": "node scripts/demo.js",
+    "test:presets": "node tests/presets.js"
   },
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "express": "^4.19.2",
     "qrcode": "^1.5.4",

@@ -17,9 +17,11 @@ html { font-size: 17px; }
 .chbtn.sel { border-color: var(--gold); background: #f7c64b22; }
 .err { background: #e5533d; color: #fff; padding: .5rem .8rem; border-radius: 12px; font-weight: 700; }
 .btn.big { font-size: 1.8rem; min-height: 72px; width: 100%; max-width: 420px; margin: .4rem auto; }
+.presetHead { font-size: 1.7rem; text-align: center; color: var(--gold); margin-top: 1rem; }
+.avBig .imgav { box-shadow: 0 0 0 6px var(--c), 0 8px 12px #0008; }
 .claim { margin-top: 1rem; border-top: 2px dashed #ffffff30; padding-top: .6rem; }
 #claimList button { display: flex; align-items: center; gap: .6rem; width: 100%; margin: 6px 0; padding: .4rem .8rem; border-radius: 16px; border: 0; font-family: inherit; font-size: 1.3rem; font-weight: 700; background: #ffffff1c; color: var(--cream); min-height: 64px; }
-#claimList .mini { width: 48px; height: 48px; }
+#claimList .mini { width: 56px; height: 56px; flex: none; } #claimList .mini svg, #claimList .mini .imgav { width: 100%; height: 100%; }
 .avBig { width: min(55vw, 240px); } .avBig svg { width: 100%; height: auto; filter: drop-shadow(0 8px 12px #0008); }
 .famName { font-size: 2.4rem; font-weight: 800; }
 .msg { font-size: 1.5rem; opacity: .9; }

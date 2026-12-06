@@ -13,6 +13,9 @@
 <div id="app">
   <section id="vJoin" class="view hide">
     <h1 class="title">אוֹר עַל הַפֶּתַח</h1>
+    <div id="presetHead" class="lbl hide presetHead">בּוֹחֲרִים אֶת הַמִּשְׁפָּחָה שֶׁלָּכֶם</div>
+    <div id="presetNone" class="msg hide">כָּל הַמִּשְׁפָּחוֹת כְּבָר מְחֻבָּרוֹת. אִם הַטֶּלֶפוֹן הִתְנַתֵּק, פּוֹנִים לַמַּנְחֶה.</div>
+    <div id="joinForm">
     <label class="lbl" for="nameIn">שֵׁם הַמִּשְׁפָּחָה</label>
     <input id="nameIn" maxlength="14" autocomplete="off" placeholder="למשל: כהן" enterkeyhint="done">
     <div class="lbl">בּוֹחֲרִים צֶבַע</div>
@@ -21,7 +24,8 @@
     <div id="chars" class="pick chars"></div>
     <div id="joinErr" class="err hide"></div>
     <button id="joinBtn" class="btn big" disabled>מִצְטָרְפִים!</button>
-    <div id="claimBox" class="claim hide"><div class="lbl">הַטֶּלֶפוֹן הִתְנַתֵּק? בּוֹחֲרִים אֶת הַמִּשְׁפָּחָה:</div><div id="claimList"></div></div>
+    </div>
+    <div id="claimBox" class="claim hide"><div id="claimLbl" class="lbl"></div><div id="claimList"></div></div>
   </section>
 
   <section id="vWait" class="view hide center">

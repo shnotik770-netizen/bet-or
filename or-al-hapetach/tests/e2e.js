@@ -196,9 +196,10 @@ async function playStage1(page, { wrongFirst = false, shots: sh = null, onBrick 
 
   // ---- התחלה ----
   await host.click('#ctrl button:has-text("התחל מירוץ")');
-  await waitFor(async () => (await view(phones[8].page)) === 'vCard');
+  const tStart = Date.now();
+  await waitFor(async () => (await Promise.all(phones.map((p) => view(p.page)))).every((v) => v === 'vCard'), 3000, 50);
   const views = await Promise.all(phones.map((p) => view(p.page)));
-  check('התחלה: כל 9 הטלפונים נפתחו על נר 1 בו-זמנית', views.every((v) => v === 'vCard'), views.join(','));
+  check('התחלה: כל 9 הטלפונים נפתחו על נר 1 בו-זמנית (תוך 3 שניות)', views.every((v) => v === 'vCard'), views.join(',') + ` · ${Date.now() - tStart}ms`);
   await sleep(500);
   await shot(phones[0].page, 'phone-stage1-card');
   await shot(screen, 'screen-board-start');

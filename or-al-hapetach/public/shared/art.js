@@ -48,27 +48,45 @@
   const flameSVG = (cx, cy, s = 1, cls = 'flame') =>
     `<g transform="translate(${cx} ${cy}) scale(${s})"><g class="${cls}"><path d="M0 -34 C 12 -18 14 -6 0 4 C -14 -6 -12 -18 0 -34z" fill="#ffb21e"/><path d="M0 -22 C 7 -12 8 -5 0 2 C -8 -5 -7 -12 0 -22z" fill="#fff3a6"/></g></g>`;
 
-  /* ---- חנוכייה על המסך הגדול ---- */
-  // 9 נרות: 8 רגילים + שמש. נר מספר k (1..8) נוסף מימין לשמאל.
-  const CX = (k) => 340 - (k - 1) * 40 + (k > 4 ? -40 : 0); // מדלג על המרכז (180)
-  const bowlY = (x) => 128 + 60 * Math.sqrt(Math.max(0, 1 - Math.pow((x - 180) / 160, 2)));
+  /* ---- חנוכייה על המסך הגדול ----
+     קנים ישרים ואלכסוניים בלבד, בהתאם למנורה של "בניין מדליק" (mekoravim/binyan-madlik, Menorah.jsx).
+     9 נרות: 8 רגילים + שמש. נר מספר k (1..8) מודלק מימין לשמאל. */
+  const ARMS = [10, 20, 30, 40], TOP = 34, SLOPE = 1.05, CH = 15;
+  const candleX = (k) => (k === 0 ? 50 : k <= 4 ? 100 - 10 * k : 90 - 10 * k);
+  const FLAME_D = 'M0 0 c-3.6 0 -4.4 -4.2 0 -10 c4.4 5.8 3.6 10 0 10 Z';
   let uidN = 0;
   function menorahSVG(colorIdx) {
-    const uid = 'gl' + (++uidN);
-    const c = COLORS[colorIdx] ? COLORS[colorIdx].hex : '#d89a1c';
-    let g = `<defs><radialGradient id="${uid}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd86b" stop-opacity=".85"/><stop offset="1" stop-color="#ffb21e" stop-opacity="0"/></radialGradient></defs>`;
-    g += `<path d="M20 128 A160 60 0 0 0 340 128" fill="none" stroke="#e9b53c" stroke-width="9" stroke-linecap="round"/>`;
-    g += `<rect x="172" y="186" width="16" height="36" fill="#e9b53c"/><path d="M120 244 Q180 214 240 244z" fill="#e9b53c"/><rect x="108" y="240" width="144" height="12" rx="6" fill="#c9962a"/>`;
-    const cand = (x, top, k) => {
-      const base = k === 0 ? 108 : 128;
-      return `<g data-c="${k}"><line x1="${x}" y1="${base}" x2="${x}" y2="${k === 0 ? 190 : bowlY(x)}" stroke="#e9b53c" stroke-width="7"/>` +
-        `<rect x="${x - 8}" y="${base - 46}" width="16" height="46" rx="3" fill="${k === 0 ? '#fff' : '#fffaf0'}" stroke="${c}" stroke-width="3"/>` +
-        `<line x1="${x}" y1="${base - 46}" x2="${x}" y2="${base - 52}" stroke="#5a4a3a" stroke-width="2"/>` +
-        `<g class="lit-wrap off"><circle cx="${x}" cy="${base - 68}" r="34" fill="url(#${uid})"/>${flameSVG(x, base - 50, 1.2)}</g></g>`;
-    };
-    g += cand(180, 0, 0);
-    for (let k = 1; k <= 8; k++) g += cand(CX(k), 0, k);
-    return `<svg viewBox="0 12 360 244" class="menorah" aria-hidden="true">${g}</svg>`;
+    const uid = 'm' + (++uidN);
+    const c = COLORS[colorIdx] ? COLORS[colorIdx].hex : '#f9b12a';
+    let g = `<defs>
+      <linearGradient id="${uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#f9b12a"/><stop offset="1" stop-color="#c97a12"/></linearGradient>
+      <linearGradient id="${uid}w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e9dcc0"/></linearGradient>
+      <radialGradient id="${uid}f" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#fff7c2"/><stop offset=".45" stop-color="#f9b12a"/><stop offset="1" stop-color="#f08528"/></radialGradient>
+      <radialGradient id="${uid}l" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd86b" stop-opacity=".8"/><stop offset="1" stop-color="#ffb21e" stop-opacity="0"/></radialGradient></defs>`;
+    g += `<g stroke="url(#${uid}g)" stroke-width="5" stroke-linecap="round" fill="none">` +
+      ARMS.map((d) => `<line x1="${50 - d}" y1="${TOP}" x2="50" y2="${TOP + d * SLOPE}"/><line x1="${50 + d}" y1="${TOP}" x2="50" y2="${TOP + d * SLOPE}"/>`).join('') + '</g>';
+    g += `<g fill="url(#${uid}g)"><rect x="47.5" y="${TOP - 9}" width="5" height="${97 - TOP}" rx="2.5"/>` +
+      [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `<rect x="${candleX(k) - 4.5}" y="${TOP - 4}" width="9" height="5" rx="1.5"/>`).join('') +
+      `<rect x="45.5" y="${TOP - 13}" width="9" height="5" rx="1.5"/><path d="M36 96 L64 96 L57 87 L43 87 Z"/></g>`;
+    g += `<rect x="32" y="97" width="36" height="3" rx="1.5" fill="${c}"/>`;
+    for (let k = 0; k <= 8; k++) {
+      const x = candleX(k), top = (k === 0 ? TOP - 13 : TOP - 4) - CH;
+      g += `<g data-c="${k}"><rect x="${x - 2.4}" y="${top}" width="4.8" height="${CH}" rx="1" fill="url(#${uid}w)" stroke="${c}" stroke-width=".7"/>` +
+        `<g class="lit-wrap off"><circle cx="${x}" cy="${top - 4}" r="11" fill="url(#${uid}l)"/>` +
+        `<g transform="translate(${x} ${top + 0.5}) scale(1.15)"><g class="flame"><path d="${FLAME_D}" fill="url(#${uid}f)"/></g></g></g></g>`;
+    }
+    return `<svg viewBox="0 -9 100 110" class="menorah" aria-hidden="true">${g}</svg>`;
+  }
+  // אייקון קטן: מנורה זהובה עם להבות (לכותרת)
+  function menorahIcon(size = 56) {
+    const cups = [...ARMS.map((d) => 50 - d), ...ARMS.map((d) => 50 + d)];
+    return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><g stroke="#f9b12a" stroke-width="5.5" stroke-linecap="round" fill="none">` +
+      ARMS.map((d) => `<line x1="${50 - d}" y1="${TOP}" x2="50" y2="${TOP + d * SLOPE}"/><line x1="${50 + d}" y1="${TOP}" x2="50" y2="${TOP + d * SLOPE}"/>`).join('') +
+      `<line x1="50" y1="${TOP - 8}" x2="50" y2="88"/></g><g fill="#f9b12a">` +
+      cups.map((x) => `<rect x="${x - 4.5}" y="${TOP - 4}" width="9" height="5" rx="1.5"/>`).join('') +
+      `<rect x="45.5" y="${TOP - 13}" width="9" height="5" rx="1.5"/><path d="M36 96 L64 96 L57 87 L43 87 Z"/></g><g fill="#ff9d2e">` +
+      cups.map((x) => `<path d="M${x} ${TOP - 6} c-3.6 0 -4.4 -4.2 0 -10 c4.4 5.8 3.6 10 0 10 Z"/>`).join('') +
+      `<path d="M50 ${TOP - 15} c-3.6 0 -4.4 -4.2 0 -10 c4.4 5.8 3.6 10 0 10 Z"/></g></svg>`;
   }
 
   /* ---- אייקונים לשלבים ולמצוות (24x24 grid, ציור בפשטות) ---- */
@@ -90,5 +108,14 @@
   };
   const icon = (name, size = 48) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
-  window.Art = { COLORS, CHAR_NAMES, charSVG, menorahSVG, flameSVG, icon, ICONS };
+  /** אווטר של משפחה: אייקון מותאם אישית אם הוגדר, אחרת דמות מובנית */
+  function avatar(f, size) {
+    const c = COLORS[f.color] ? COLORS[f.color].hex : '#888';
+    if (f.icon) {
+      const st = size ? `width:${size}px;height:${size}px;` : '';
+      return `<div class="imgav" style="--c:${c};${st}"><img src="${f.icon}" alt="" draggable="false"></div>`;
+    }
+    return charSVG(f.char, f.color, size);
+  }
+  window.Art = { avatar, menorahIcon, COLORS, CHAR_NAMES, charSVG, menorahSVG, flameSVG, icon, ICONS };
 })();
