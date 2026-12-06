@@ -77,7 +77,7 @@
     Art.COLORS.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw' + (i === pickedColor ? ' sel' : ''); b.style.background = c.hex; b.onclick = () => { pickedColor = i; paintForm(); }; cs.appendChild(b); });
     Art.CHAR_NAMES.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ch' + (i === pickedChar ? ' sel' : ''); b.innerHTML = Art.charSVG(i, pickedColor); b.title = n; b.onclick = () => { pickedChar = i; pickedIcon = null; paintForm(); }; ch.appendChild(b); });
     const prev = $('fPrev');
-    prev.innerHTML = typeof pickedIcon === 'string' ? `<img src="/families/${pickedIcon}" alt="">` : Art.charSVG(pickedChar, pickedColor);
+    prev.innerHTML = typeof pickedIcon === 'string' ? `<img src="/families/${pickedIcon}" alt="">` : Art.avatar({ color: pickedColor });
     $('fClear').classList.toggle('hide', typeof pickedIcon !== 'string');
   }
   function openForm(f) {

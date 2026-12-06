@@ -115,7 +115,13 @@
       const st = size ? `width:${size}px;height:${size}px;` : '';
       return `<div class="imgav" style="--c:${c};${st}"><img src="${f.icon}" alt="" draggable="false"></div>`;
     }
-    return charSVG(f.char, f.color, size);
+    return logoSVG(c, size);
+  }
+
+  /** לוגו זמני "נוטיקים" לכל מי שעוד אין לו אייקון */
+  function logoSVG(c, size) {
+    const wh = size ? ` width="${size}" height="${size}"` : '';
+    return `<svg viewBox="0 0 100 100"${wh} aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#1b2a6b" stroke="${c}" stroke-width="5"/><path d="M50 12 C 58 24 59 30 50 35 C 41 30 42 24 50 12z" fill="#ffb21e"/><path d="M50 20 C 54 26 54 29 50 32 C 46 29 46 26 50 20z" fill="#fff3a6"/><rect x="47" y="34" width="6" height="10" rx="1.5" fill="#fffaf0"/><text x="50" y="68" text-anchor="middle" font-size="21" font-weight="800" fill="#ffd36b" font-family="Heebo,Arial,sans-serif" direction="rtl">נוטיקים</text><path d="M22 78 Q50 90 78 78" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/></svg>`;
   }
   window.Art = { avatar, menorahIcon, COLORS, CHAR_NAMES, charSVG, menorahSVG, flameSVG, icon, ICONS };
 })();

@@ -120,6 +120,7 @@
     if (S.phase === 'lobby' || S.phase === 'intro') {
       unmount(); show('vWait');
       $('waitAv').innerHTML = Art.avatar(you);
+      $('photoNote').classList.toggle('hide', !!you.icon || S.phase !== 'lobby');
       $('waitName').textContent = you.name + (you.nick ? ' · ' + you.nick : '');
       $('waitMsg').textContent = S.phase === 'intro' ? 'מַבִּיטִים בַּמָּסָךְ הַגָּדוֹל' : 'מַמְתִּינִים לַמַּנְחֶה…';
       return;
