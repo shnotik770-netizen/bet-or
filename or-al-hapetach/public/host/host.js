@@ -1,7 +1,7 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
-  const KEY = q.get('key') || localStorage.getItem('oah_host_key') || '';
+  let KEY = q.get('key') || localStorage.getItem('oah_host_key') || '';
   if (q.get('key')) { localStorage.setItem('oah_host_key', KEY); history.replaceState(null, '', '/host'); }
   const clock = Net.clock();
   let S = null, open = new Set(), net;
@@ -24,6 +24,7 @@
     if (S.phase === 'running') btn('⏸ השהיה', 'alt', () => act('pause'));
     if (S.phase === 'paused') btn('▶ המשך', '', () => act('resume'));
 
+    $('addFam').classList.toggle('hide', !(S.phase === 'lobby' || S.phase === 'intro') || S.families.length >= S.max);
     const L = $('list'); const ids = new Set();
     S.families.forEach((f) => {
       ids.add(f.id);
@@ -43,7 +44,7 @@
       const ab = (t, cls, fn) => { const b = document.createElement('button'); b.textContent = t; if (cls) b.className = cls; b.onclick = (e) => { e.stopPropagation(); fn(); }; A.appendChild(b); };
       ab('💡 רמז', '', () => { act('hint', { id: f.id }); toast('נשלח רמז ל' + f.name); });
       ab('⏭ דלג שלב', '', () => { if (confirm(`לדלג בשביל ${f.name} על נר ${f.stage}?`)) act('skip', { id: f.id }); });
-      ab('✏️ שם וכינוי', '', () => { const n = prompt('שם המשפחה', f.name); if (n === null) return; const k = prompt('כינוי (תגית)', f.nick || ''); act('rename', { id: f.id, name: n, nick: k === null ? undefined : k }); });
+      ab('✏️ עריכה', '', () => openForm(f));
       ab('+10 ש׳', '', () => act('adjust', { id: f.id, sec: 10 }));
       ab('−10 ש׳', '', () => act('adjust', { id: f.id, sec: -10 }));
       ab('🔌 שחרר טלפון', 'd', () => { if (confirm('לנתק את הטלפון של ' + f.name + '? הוא יוכל להתחבר מחדש מטלפון חדש.')) act('release', { id: f.id }); });
@@ -53,13 +54,70 @@
   }
   setInterval(() => { if (S) $('clk').textContent = Net.fmt(clock.now()); }, 250);
 
-  $('reset').onclick = () => { if (confirm('למחוק את כל המשפחות ולהתחיל משחק חדש?')) act('reset', { confirm: true }); };
+  $('newGame').onclick = () => { if (confirm('להתחיל משחק חדש? הניקוד יתאפס, ורשימת המשפחות והאייקונים נשארים.')) act('newGame'); };
+  $('reset').onclick = () => { if (confirm('למחוק את כל המשפחות ולהתחיל מאפס?')) act('reset', { confirm: true }); };
+
+  /* ---------- קוד מנהל ---------- */
+  function askCode(msg) {
+    $('app').classList.add('hide'); $('login').classList.remove('hide');
+    $('loginErr').textContent = msg || '';
+  }
+  $('loginGo').onclick = () => { const v = $('code').value.trim(); if (v) { localStorage.setItem('oah_host_key', v); location.reload(); } };
+  $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('loginGo').click(); });
+  if (!KEY) askCode('');
+
+  /* ---------- הוספה ועריכה של משפחה ---------- */
+  let editing = null, pickedColor = 0, pickedChar = 0, pickedIcon = undefined;
+  const form = $('fform');
+  function paintForm() {
+    const cs = $('fColors'), ch = $('fChars');
+    cs.innerHTML = ''; ch.innerHTML = '';
+    Art.COLORS.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'sw' + (i === pickedColor ? ' sel' : ''); b.style.background = c.hex; b.onclick = () => { pickedColor = i; paintForm(); }; cs.appendChild(b); });
+    Art.CHAR_NAMES.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ch' + (i === pickedChar ? ' sel' : ''); b.innerHTML = Art.charSVG(i, pickedColor); b.title = n; b.onclick = () => { pickedChar = i; pickedIcon = null; paintForm(); }; ch.appendChild(b); });
+    const prev = $('fPrev');
+    prev.innerHTML = typeof pickedIcon === 'string' ? `<img src="/families/${pickedIcon}" alt="">` : Art.charSVG(pickedChar, pickedColor);
+    $('fClear').classList.toggle('hide', typeof pickedIcon !== 'string');
+  }
+  function openForm(f) {
+    editing = f || null;
+    pickedColor = f ? f.color : (S.families.length % 9); pickedChar = f ? f.char : (S.families.length % 9);
+    pickedIcon = f && f.icon ? f.icon.replace('/families/', '') : null;
+    $('fTitle').textContent = f ? 'עריכת משפחה' : 'משפחה חדשה';
+    $('fName').value = f ? f.name : ''; $('fNick').value = f ? f.nick : '';
+    $('fErr').textContent = '';
+    form.classList.remove('hide'); paintForm(); $('fName').focus();
+  }
+  $('fCancel').onclick = () => form.classList.add('hide');
+  $('fClear').onclick = () => { pickedIcon = null; paintForm(); };
+  $('fFile').onchange = async () => {
+    const file = $('fFile').files[0]; if (!file) return;
+    $('fErr').textContent = 'מעלה…';
+    try {
+      const bmp = await createImageBitmap(file);
+      const z = 256, cv = document.createElement('canvas'); cv.width = cv.height = z;
+      const sc = Math.max(z / bmp.width, z / bmp.height), w = bmp.width * sc, h = bmp.height * sc;
+      cv.getContext('2d').drawImage(bmp, (z - w) / 2, (z - h) / 2, w, h);
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.88));
+      const r = await fetch('/api/icon?key=' + encodeURIComponent(KEY), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      if (!r.ok) throw new Error(r.status);
+      pickedIcon = (await r.json()).icon; $('fErr').textContent = ''; paintForm();
+    } catch (e) { $('fErr').textContent = 'העלאת התמונה נכשלה'; }
+    $('fFile').value = '';
+  };
+  $('fSave').onclick = () => {
+    const name = $('fName').value.trim(); if (!name) { $('fErr').textContent = 'חסר שם משפחה'; return; }
+    const base = { name, nick: $('fNick').value.trim(), color: pickedColor, char: pickedChar, icon: pickedIcon === undefined ? null : pickedIcon };
+    if (editing) act('editFam', Object.assign({ id: editing.id }, base)); else act('addFam', base);
+    form.classList.add('hide');
+  };
+  $('addFam').onclick = () => openForm(null);
+  window.__openEdit = (f) => openForm(f);
 
   net = Net.connect({
     role: 'host', key: KEY,
     onState(s) { S = s; clock.set(s); render(); },
-    onMsg(m) { if (m.t === 'err') toast(m.code === 'badkey' ? 'מפתח מנחה שגוי. סרקו שוב את ה-QR של המנחה.' : m.code === 'nofamilies' ? 'אין משפחות' : 'שגיאה'); },
-    onStatus(on) { $('conn').classList.toggle('hide', on); },
+    onMsg(m) { if (m.t === 'err') { if (m.code === 'badkey') { localStorage.removeItem('oah_host_key'); return askCode('הקוד שגוי. נסו שוב.'); } toast({ nofamilies: 'אין משפחות', full: 'כבר יש 9 משפחות', notNow: 'אפשר להוסיף משפחה רק לפני תחילת המשחק', invalid: 'חסר שם' }[m.code] || 'שגיאה'); } },
+    onStatus(on) { $('conn').classList.toggle('hide', on || !$('login').classList.contains('hide')); },
   });
   window.__host = { get state() { return S; } };
 })();

@@ -153,7 +153,7 @@ function baseState() {
     gameMs: gameMs(), serverNow: Date.now(),
     families: S.families.map((f) => pubFamily(f, rk)),
     lastLine: S.lastLine,
-    max: MAX_FAMILIES, preset: PRESETS.length > 0,
+    max: MAX_FAMILIES, preset: true,
   };
 }
 function stateFor(client) {
@@ -167,10 +167,11 @@ function stateFor(client) {
     const you = f ? st.families.find((x) => x.id === f.id) : null;
     const line = you && you.awaiting ? lineFor(you.lit) : null;
     return {
-      phase: st.phase, introAt: st.introAt, gameMs: st.gameMs, serverNow: st.serverNow, max: MAX_FAMILIES, preset: PRESETS.length > 0,
+      phase: st.phase, introAt: st.introAt, gameMs: st.gameMs, serverNow: st.serverNow, max: MAX_FAMILIES, preset: true,
       you, youLine: line ? Object.assign({}, line, { n: you.lit }) : null,
       took: { chars: S.families.map((x) => x.char), colors: S.families.map((x) => x.color) },
       claimable: f ? [] : S.families.filter((x) => !x.connected).map((x) => ({ id: x.id, name: x.name, nick: x.nick || '', icon: x.icon ? '/families/' + x.icon : null, color: x.color, char: x.char })),
+      others: you ? S.families.filter((x) => x.id !== you.id).map((x) => ({ id: x.id, name: x.name, nick: x.nick || '', icon: x.icon ? '/families/' + x.icon : null, color: x.color, char: x.char, lit: x.lit, stage: x.stage, finished: x.finishedMs != null })) : [],
       rankInfo: you ? { rank: you.rank, total: S.families.filter((x) => x.finishedMs != null).length } : null,
     };
   }
@@ -222,6 +223,8 @@ function nameOk(n, max = 14) {
   return n;
 }
 
+function iconOk(v) { return typeof v === 'string' && ICON_RE.test(v) ? v : null; }
+
 function onMessage(c, m) {
   if (!m || typeof m.t !== 'string') return;
   if (m.t === 'hello') {
@@ -248,7 +251,7 @@ function onMessage(c, m) {
 function onPlay(c, m) {
   const me = c.fid && S.families.find((x) => x.id === c.fid);
   if (m.t === 'join' && !me) {
-    if (PRESETS.length) return send(c, { t: 'err', code: 'presetOnly' });
+    return send(c, { t: 'err', code: 'presetOnly' });
     const name = nameOk(m.name);
     const color = Number(m.color), ch = Number(m.char);
     if (!name || !(color >= 0 && color < 9) || !(ch >= 0 && ch < 9)) return send(c, { t: 'err', code: 'invalid' });
@@ -280,6 +283,23 @@ function onPlay(c, m) {
     if (m.kind === 'drop') me.stats.drops++;
     if (m.kind === 'flame') me.stats.flames++;
     save();
+  } else if (m.t === 'gift' || m.t === 'flame') {
+    if (S.phase !== 'running') return;
+    const to = S.families.find((x) => x.id === m.to);
+    if (!to || to.id === me.id || to.finishedMs != null) return;
+    if (m.t === 'gift') {
+      if (me.stage !== 7) return;
+      if (m.kind === 'hint') familyClients(to.id).forEach((p) => send(p, { t: 'hint', stage: to.stage }));
+      else to.adjustMs = (to.adjustMs || 0) - 10000;
+      familyClients(to.id).forEach((p) => send(p, { t: 'gift', from: me.name, kind: m.kind === 'hint' ? 'hint' : 'time' }));
+      emit({ kind: 'beam', type: 'gift', from: me.id, to: to.id });
+    } else {
+      if (me.stage !== 8 || to.lit >= 7) return;
+      to.adjustMs = (to.adjustMs || 0) - 15000;
+      familyClients(to.id).forEach((p) => send(p, { t: 'gift', from: me.name, kind: 'flame' }));
+      emit({ kind: 'beam', type: 'flame', from: me.id, to: to.id });
+    }
+    broadcast();
   } else if (m.t === 'ping') {
     send(c, { t: 'pong', serverNow: Date.now(), gameMs: gameMs() });
   }
@@ -324,6 +344,33 @@ function onHost(c, m) {
         f.token = rid(12); f.connected = false;
       }
       break;
+    case 'addFam': {
+      if (!(S.phase === 'lobby' || S.phase === 'intro')) return send(c, { t: 'err', code: 'notNow' });
+      if (S.families.length >= MAX_FAMILIES) return send(c, { t: 'err', code: 'full' });
+      const name = nameOk(m.name, 22);
+      if (!name) return send(c, { t: 'err', code: 'invalid' });
+      const used = (k) => S.families.map((x) => x[k]);
+      const free = (k) => { for (let i = 0; i < 9; i++) if (!used(k).includes(i)) return i; return 0; };
+      const color = Number.isInteger(m.color) && m.color >= 0 && m.color < 9 ? m.color : free('color');
+      const ch = Number.isInteger(m.char) && m.char >= 0 && m.char < 9 ? m.char : free('char');
+      S.families.push(newFamily({ name, nick: nameOk(m.nick || '', 24), color, char: ch, icon: iconOk(m.icon), preset: true }));
+      break;
+    }
+    case 'editFam':
+      if (f) {
+        const n = nameOk(m.name, 22); if (n) f.name = n;
+        if (typeof m.nick === 'string') f.nick = nameOk(m.nick, 24);
+        if (Number.isInteger(m.color) && m.color >= 0 && m.color < 9) f.color = m.color;
+        if (Number.isInteger(m.char) && m.char >= 0 && m.char < 9) f.char = m.char;
+        if (m.icon === null) f.icon = null; else if (m.icon !== undefined) f.icon = iconOk(m.icon);
+      }
+      break;
+    case 'newGame': {
+      clients.forEach((p) => { if (p.role === 'play') send(p, { t: 'reset' }); });
+      S.families.forEach((x) => Object.assign(x, { lit: 0, stage: 1, awaiting: false, finishedMs: null, adjustMs: 0, hints: 0, skips: 0, times: [], stageStartMs: 0, stats: { drops: 0, flames: 0 } }));
+      Object.assign(S, { phase: 'lobby', introAt: null, accMs: 0, runSince: null, lastLine: null, finishOrder: [] });
+      break;
+    }
     case 'remove':
       if (f && (S.phase === 'lobby' || S.phase === 'intro')) {
         familyClients(f.id).forEach((p) => { send(p, { t: 'kicked' }); p.fid = null; });
@@ -384,6 +431,19 @@ setInterval(() => { if (S.phase === 'running') for (const c of clients) if (c.re
 /* ---------- HTTP ---------- */
 const isLoopback = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 const pub = path.join(__dirname, 'public');
+const ICON_DIR = path.join(DATA_DIR, 'icons');
+const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+// העלאת אייקון למשפחה (מנחה בלבד): גוף הבקשה הוא קובץ התמונה עצמו
+app.post('/api/icon', express.raw({ type: Object.keys(EXT), limit: '600kb' }), (req, res) => {
+  if (req.query.key !== S.hostKey) return res.status(403).json({ error: 'badkey' });
+  const ext = EXT[req.headers['content-type']];
+  if (!ext || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'type' });
+  const name = rid(5) + '.' + ext;
+  fs.mkdirSync(ICON_DIR, { recursive: true });
+  fs.writeFileSync(path.join(ICON_DIR, name), req.body);
+  res.json({ icon: name });
+});
+app.use('/families', express.static(ICON_DIR, { index: false }));
 app.disable('x-powered-by');
 app.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 app.get('/api/content', (req, res) => res.json(CONTENT));
@@ -405,7 +465,7 @@ for (const p of ['screen', 'play', 'host']) {
 }
 app.get('/demo', (req, res) => res.sendFile(path.join(pub, 'demo', 'index.html')));
 app.get('/api/demo-key', (req, res) => (DEMO_SITE ? res.json({ key: S.hostKey }) : res.status(404).end()));
-app.get('/', (req, res) => res.redirect(DEMO_SITE ? '/demo' : '/play'));
+app.get('/', (req, res) => (DEMO_SITE ? res.redirect('/demo') : res.sendFile(path.join(pub, 'home', 'index.html'))));
 app.use(express.static(pub, { index: false }));
 
 load();

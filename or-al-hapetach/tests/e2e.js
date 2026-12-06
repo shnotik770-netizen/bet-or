@@ -31,7 +31,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function startServer() {
   return new Promise((resolve, reject) => {
-    server = spawn('node', ['server.js'], { cwd: ROOT, env: Object.assign({}, process.env, { PORT, DATA_DIR: DATA, HOST_KEY: KEY, PUBLIC_HOST: '127.0.0.1' }) });
+    const famFile = path.join(DATA, 'families.json'); fs.writeFileSync(famFile, JSON.stringify({ families: NAMES.map((n) => ({ name: n })) }));
+    server = spawn('node', ['server.js'], { cwd: ROOT, env: Object.assign({}, process.env, { PORT, DATA_DIR: DATA, HOST_KEY: KEY, PUBLIC_HOST: '127.0.0.1', FAMILIES_FILE: famFile }) });
     let out = '';
     server.stdout.on('data', (d) => { out += d; if (out.includes('השרת פועל')) resolve(out); });
     server.stderr.on('data', (d) => process.stderr.write(d));
@@ -62,10 +63,8 @@ const waitFor = async (fn, ms = 15000, step = 100) => { const t0 = Date.now(); w
 /* ---------- פעולות ---------- */
 async function joinFamily(page, i) {
   await page.goto(BASE + '/play');
-  await page.waitForSelector('#vJoin:not(.hide)');
-  await page.fill('#nameIn', NAMES[i]);
-  await page.click(`#colors .sw[data-i="${(i + 3) % 9}"]`);
-  await page.click(`#chars .chbtn[data-i="${i}"]`);
+  await page.waitForSelector('#claimList button');
+  await page.click(`#claimList button:has-text("${NAMES[i]}")`);
 }
 const view = (page) => page.evaluate(() => window.__play.view);
 
@@ -154,19 +153,13 @@ async function playStage1(page, { wrongFirst = false, shots: sh = null, onBrick 
   // ---- 9 טלפונים מצטרפים ----
   const phones = [];
   for (let i = 0; i < 9; i++) phones.push(await mkPhone(i));
-  await joinFamily(phones[0].page, 0);
+  await phones[0].page.goto(BASE + '/play'); await phones[0].page.waitForSelector('#claimList button');
   await shot(phones[0].page, 'phone-join-filled');
-  await phones[0].page.click('#joinBtn');
+  await joinFamily(phones[0].page, 0);
   await phones[0].page.waitForSelector('#vWait:not(.hide)');
   await shot(phones[0].page, 'phone-wait');
   for (let i = 1; i < 9; i++) {
     await joinFamily(phones[i].page, i);
-    // צבע ודמות שכבר נלקחו מושבתים
-    if (i === 1) {
-      const dis = await phones[1].page.evaluate(() => [document.querySelector('#colors .sw[data-i="3"]').disabled, document.querySelector('#chars .chbtn[data-i="0"]').disabled]);
-      check('הצטרפות: צבע ודמות שנלקחו מושבתים לשאר', dis[0] && dis[1], JSON.stringify(dis));
-    }
-    await phones[i].page.click('#joinBtn');
     await phones[i].page.waitForSelector('#vWait:not(.hide)');
   }
   await sleep(700);
@@ -175,13 +168,6 @@ async function playStage1(page, { wrongFirst = false, shots: sh = null, onBrick 
   check('כל המשפחות מחוברות', hs.families.every((f) => f.connected));
   await shot(screen, 'screen-lobby-full');
   await shot(host, 'host-lobby', { fullPage: true });
-
-  // משפחה עשירית נדחית
-  const extra = await mkPhone(99);
-  await joinFamily(extra.page, 0).catch(() => {});
-  await extra.page.evaluate(() => { document.querySelector('#nameIn').value = 'עודפת'; });
-  check('משפחה 10: אין שיבוץ (כל הצבעים/דמויות תפוסים)', await extra.page.evaluate(() => document.querySelector('#joinBtn').disabled));
-  await extra.ctx.close();
 
   // ---- פתיחה ----
   await host.click('#ctrl button:has-text("הַפְעָלַת פְּתִיחָה")');
@@ -269,9 +255,9 @@ async function playStage1(page, { wrongFirst = false, shots: sh = null, onBrick 
   await phones[0].page.click('#lineNext');
   await waitFor(async () => (await view(phones[0].page)) === 'vCard');
   await phones[0].page.click('#cardGo');
-  await waitFor(async () => (await view(phones[0].page)) === 'vStub');
-  check('שלב 2 (לא נבנה): מסך "בבנייה" ולא קריסה', (await view(phones[0].page)) === 'vStub');
-  await shot(phones[0].page, 'phone-stub');
+  await waitFor(async () => (await view(phones[0].page)) === 'vGame');
+  check('שלב 2: המשחק נטען (שלבים 2–8 נבדקים ב-tests/stages.js)', (await view(phones[0].page)) === 'vGame' && !!(await phones[0].page.$('.s2-card')));
+  await shot(phones[0].page, 'phone-stage2');
 
   // ---- השהיה ----
   await host.click('#ctrl button:has-text("השהיה")');

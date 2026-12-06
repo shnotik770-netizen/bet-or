@@ -207,12 +207,30 @@
     $('pauseOv').classList.toggle('hide', ph !== 'paused');
     if (ph === 'lobby') renderLobby(st);
     if (ph === 'running' || ph === 'paused' || ph === 'finished') { renderBoard(st); renderTicker(st); }
+    if (ph === 'lobby' && curPhase && curPhase !== 'lobby') { Object.keys(cells).forEach((k) => { cells[k].remove(); delete cells[k]; }); prevLit = {}; firstState = true; }
     if (curPhase !== ph) { curPhase = ph; syncMusic(); if (ph === 'running') Sfx.bonus(); }
     // איפוס משחק: ננקה תאים
     if (!st.families.length) { Object.keys(cells).forEach((k) => { cells[k].remove(); delete cells[k]; }); $('slots').innerHTML = ''; prevLit = {}; }
     firstState = false;
   }
+  // חץ אור בין שתי משפחות (שלבים 7 ו-8)
+  function beam(ev) {
+    const a = cells[ev.from], b = cells[ev.to]; if (!a || !b) return;
+    const bd = $('board').getBoundingClientRect(), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const x1 = ra.left + ra.width / 2 - bd.left, y1 = ra.top + ra.height / 2 - bd.top, x2 = rb.left + rb.width / 2 - bd.left, y2 = rb.top + rb.height / 2 - bd.top;
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'beam');
+    svg.style.cssText = `position:absolute;inset:0;width:${bd.width}px;height:${bd.height}px;pointer-events:none;z-index:30;overflow:visible`;
+    const col = ev.type === 'flame' ? '#ff9a2e' : '#ffe27a';
+    svg.innerHTML = `<defs><filter id="bg"><feGaussianBlur stdDeviation="6"/></filter></defs>
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="16" stroke-linecap="round" opacity=".7" filter="url(#bg)"/>
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff6e3" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 14"><animate attributeName="stroke-dashoffset" from="56" to="0" dur=".5s" repeatCount="indefinite"/></line>
+      <circle r="14" fill="${col}"><animate attributeName="cx" from="${x1}" to="${x2}" dur="1.4s" fill="freeze"/><animate attributeName="cy" from="${y1}" to="${y2}" dur="1.4s" fill="freeze"/></circle>`;
+    $('board').style.position = 'relative'; $('board').appendChild(svg);
+    setTimeout(() => svg.remove(), 2600);
+  }
   function onEvent(ev) {
+    if (ev.kind === 'beam') { Sfx.bonus(); beam(ev); }
     if (ev.kind === 'candle') { Sfx.candle(ev.n); if (ev.first) setTimeout(() => Sfx.fanfare(), 700); }
   }
 

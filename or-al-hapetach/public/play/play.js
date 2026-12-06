@@ -85,6 +85,8 @@
       stat(kind) { net.send({ t: 'stat', kind }); },
       penalty(sec) { return penalty(sec); },
       get paused() { return paused; },
+      get others() { return (S && S.others) || []; },
+      send(m) { net.send(m); },
     };
   }
   function penalty(sec) {
@@ -190,6 +192,12 @@
       if (m.t === 'hi' && m.token) localStorage.setItem(TOKEN_KEY, m.token);
       if (m.t === 'badToken' || m.t === 'kicked') { localStorage.removeItem(TOKEN_KEY); cardSeenStage = null; if (m.t === 'kicked') { S = Object.assign({}, S, { you: null }); render(); } }
       if (m.t === 'err') { const e = $('joinErr'); e.classList.remove('hide'); e.textContent = { taken: 'הצבע או הדמות כבר נבחרו. בוחרים אחרים.', full: 'כל 9 המשפחות כבר הצטרפו.', invalid: 'חסר שם, צבע או דמות.', presetOnly: 'המשפחות הוגדרו מראש. בוחרים את המשפחה מהרשימה.', notClaimable: 'המשפחה הזאת עדיין מחוברת.' }[m.code] || 'שגיאה'; setTimeout(() => e.classList.add('hide'), 3500); }
+      if (m.t === 'reset') { cardSeenStage = null; lastLitShown = null; }
+      if (m.t === 'gift') {
+        const g = $('giftToast');
+        g.textContent = m.kind === 'flame' ? `${m.from} העבירו לכם להבה! הרווחתם 15 שניות` : m.kind === 'hint' ? `${m.from} שלחו לכם רמז` : `${m.from} שלחו לכם טיפה! הרווחתם 10 שניות`;
+        g.classList.remove('hide'); Sfx.bonus(); clearTimeout(g._t); g._t = setTimeout(() => g.classList.add('hide'), 5000);
+      }
       if (m.t === 'hint' && mounted && mounted.inst && mounted.inst.hint) { Sfx.bonus(); mounted.inst.hint(); }
     },
     onStatus(on) { $('conn').classList.toggle('hide', on); },
