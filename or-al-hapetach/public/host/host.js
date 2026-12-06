@@ -93,13 +93,11 @@
   $('fClear').onclick = () => { pickedIcon = null; paintForm(); };
   $('fFile').onchange = async () => {
     const file = $('fFile').files[0]; if (!file) return;
-    $('fErr').textContent = 'מעלה…';
     try {
-      const bmp = await createImageBitmap(file);
-      const z = 256, cv = document.createElement('canvas'); cv.width = cv.height = z;
-      const sc = Math.max(z / bmp.width, z / bmp.height), w = bmp.width * sc, h = bmp.height * sc;
-      cv.getContext('2d').drawImage(bmp, (z - w) / 2, (z - h) / 2, w, h);
-      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.88));
+      const blob = await Cropper.crop(file);
+      if (blob === undefined) throw new Error('bad');
+      if (!blob) { $('fFile').value = ''; return; }
+      $('fErr').textContent = 'מעלה…';
       const r = await fetch('/api/icon?key=' + encodeURIComponent(KEY), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
       if (!r.ok) throw new Error(r.status);
       pickedIcon = (await r.json()).icon; $('fErr').textContent = ''; paintForm();

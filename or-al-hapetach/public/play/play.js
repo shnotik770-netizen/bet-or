@@ -239,11 +239,12 @@
   $('eCancel').onclick = () => $('editOv').classList.add('hide');
   $('eClear').onclick = () => { eIcon = null; paintE(); };
   $('eFile').onchange = async () => {
-    const file = $('eFile').files[0]; if (!file) return; $('eErr').textContent = 'מעלה…';
+    const file = $('eFile').files[0]; if (!file) return;
     try {
-      const bmp = await createImageBitmap(file), z = 256, cv = document.createElement('canvas'); cv.width = cv.height = z;
-      const sc = Math.max(z / bmp.width, z / bmp.height); cv.getContext('2d').drawImage(bmp, (z - bmp.width * sc) / 2, (z - bmp.height * sc) / 2, bmp.width * sc, bmp.height * sc);
-      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.88));
+      const blob = await Cropper.crop(file);
+      if (blob === undefined) throw new Error('bad');
+      if (!blob) { $('eFile').value = ''; return; }
+      $('eErr').textContent = 'מעלה…';
       const r = await fetch('/api/icon?token=' + encodeURIComponent(localStorage.getItem(TOKEN_KEY) || ''), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
       if (!r.ok) throw new Error(r.status);
       eIcon = (await r.json()).icon; $('eErr').textContent = ''; paintE();

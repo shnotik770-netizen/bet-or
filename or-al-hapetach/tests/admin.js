@@ -27,7 +27,7 @@ const snap = (o) => JSON.parse(JSON.stringify(o));
   // הוספת משפחה עם תמונה
   const png = path.join(SHOTS, 'admin-01-login.png');
   await host.click('#addFam'); await host.fill('#fName', 'משפחת כהן'); await host.fill('#fNick', 'האריות');
-  if (fs.existsSync(png)) { await host.setInputFiles('#fFile', png); await host.waitForSelector('#fPrev img', { timeout: 8000 }); check('העלאת תמונה: מוצגת בתצוגה מקדימה', true); }
+  if (fs.existsSync(png)) { await host.setInputFiles('#fFile', png); await host.waitForSelector('#cropCv'); await host.fill('#cropZ', '2'); const bx = await host.locator('#cropCv').boundingBox(); await host.mouse.move(bx.x + 100, bx.y + 100); await host.mouse.down(); await host.mouse.move(bx.x + 60, bx.y + 90); await host.mouse.up(); check('חלון חיתוך: זום וגרירה', true); await host.click('#cropOk'); await host.waitForSelector('#fPrev img', { timeout: 8000 }); check('העלאת תמונה: מוצגת בתצוגה מקדימה', true); }
   await host.screenshot({ path: path.join(SHOTS, 'admin-02-form.png') });
   await host.click('#fSave'); await host.waitForSelector('.fam');
   await host.click('#addFam'); await host.fill('#fName', 'משפחת לוי'); await host.click('#fSave'); await sleep(500);
@@ -51,7 +51,7 @@ const snap = (o) => JSON.parse(JSON.stringify(o));
   await ph.click('#claimList button >> nth=0'); await ph.waitForSelector('#vWait:not(.hide)');
   // המשפחה עצמה עורכת שם ותמונה
   await ph.click('#editBtn'); await ph.fill('#eName', 'משפחת כהן החדשה'); await ph.fill('#eNick', 'הדובים');
-  await ph.setInputFiles('#eFile', path.join(SHOTS, 'admin-01-login.png')); await ph.waitForSelector('#ePrev img', { timeout: 8000 });
+  await ph.setInputFiles('#eFile', path.join(SHOTS, 'admin-01-login.png')); await ph.waitForSelector('#cropOk'); await ph.click('#cropOk'); await ph.waitForSelector('#ePrev img', { timeout: 8000 });
   await ph.screenshot({ path: path.join(SHOTS, 'admin-05-family-edit.png') });
   await ph.click('#eSave'); await sleep(600);
   const stE = await hostState(); const fe = stE.families.find((x) => x.name === 'משפחת כהן החדשה');
