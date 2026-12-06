@@ -230,6 +230,7 @@
     $('ePrev').innerHTML = typeof eIcon === 'string' ? `<img src="/families/${eIcon}" alt="">` : Art.avatar(Object.assign({}, you, { icon: null }));
     $('eClear').classList.toggle('hide', typeof eIcon !== 'string');
   }
+  $('leaveBtn').addEventListener('click', () => { if (confirm('לצאת מהמשפחה הזו? אפשר יהיה לבחור משפחה אחרת מהרשימה.')) net.send({ t: 'leave' }); });
   $('editBtn').addEventListener('click', () => {
     const you = S && S.you; if (!you) return;
     eIcon = you.icon ? you.icon.replace('/families/', '') : null;

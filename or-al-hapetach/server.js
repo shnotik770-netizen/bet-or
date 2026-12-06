@@ -296,6 +296,10 @@ function onPlay(c, m) {
     else pushState(c);
   } else if (m.t === 'next') {
     if (me.awaiting) { me.awaiting = false; checkFinish(); broadcast(); }
+  } else if (m.t === 'leave') {
+    me.token = rid(12); me.connected = false; c.fid = null;
+    send(c, { t: 'kicked' });
+    return broadcast();
   } else if (m.t === 'editMe') {
     const n = nameOk(m.name, 22); if (n) me.name = n;
     if (typeof m.nick === 'string') me.nick = nameOk(m.nick, 24);
