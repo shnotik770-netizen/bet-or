@@ -296,6 +296,11 @@ function onPlay(c, m) {
     else pushState(c);
   } else if (m.t === 'next') {
     if (me.awaiting) { me.awaiting = false; checkFinish(); broadcast(); }
+  } else if (m.t === 'editMe') {
+    const n = nameOk(m.name, 22); if (n) me.name = n;
+    if (typeof m.nick === 'string') me.nick = nameOk(m.nick, 24);
+    if (m.icon === null) me.icon = null; else if (m.icon !== undefined) me.icon = iconOk(m.icon);
+    broadcast();
   } else if (m.t === 'vow') {
     const n = (CONTENT.hiddurim && CONTENT.hiddurim.items || []).length;
     if (me.finishedMs != null || S.phase === 'finished') { const i = Number(m.i); if (Number.isInteger(i) && i >= 0 && i < n) { me.vow = i; broadcast(); } }
@@ -390,6 +395,12 @@ function onHost(c, m) {
         if (m.icon === null) f.icon = null; else if (m.icon !== undefined) f.icon = iconOk(m.icon);
       }
       break;
+    case 'move':
+      if (f && (S.phase === 'lobby' || S.phase === 'intro')) {
+        const i = S.families.indexOf(f), j = i + (m.dir === 'up' ? -1 : 1);
+        if (j >= 0 && j < S.families.length) { S.families[i] = S.families[j]; S.families[j] = f; }
+      }
+      break;
     case 'newGame': {
       clients.forEach((p) => { if (p.role === 'play') send(p, { t: 'reset' }); });
       S.families.forEach((x) => Object.assign(x, { lit: 0, stage: 1, awaiting: false, finishedMs: null, adjustMs: 0, hints: 0, skips: 0, times: [], stageStartMs: 0, stats: { drops: 0, flames: 0, sent: 0 }, vow: null }));
@@ -457,7 +468,8 @@ const ICON_DIR = path.join(DATA_DIR, 'icons');
 const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 // העלאת אייקון למשפחה (מנחה בלבד): גוף הבקשה הוא קובץ התמונה עצמו
 app.post('/api/icon', express.raw({ type: Object.keys(EXT), limit: '600kb' }), (req, res) => {
-  if (req.query.key !== S.hostKey) return res.status(403).json({ error: 'badkey' });
+  const okTok = req.query.token && S.families.some((x) => x.token === req.query.token);
+  if (req.query.key !== S.hostKey && !okTok) return res.status(403).json({ error: 'badkey' });
   const ext = EXT[req.headers['content-type']];
   if (!ext || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: 'type' });
   const name = rid(5) + '.' + ext;

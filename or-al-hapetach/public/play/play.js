@@ -222,6 +222,38 @@
     cardSeenStage = S.you.stage; render();
   });
 
+  /* ---------- עריכת שם ותמונה ע"י המשפחה ---------- */
+  let eIcon;
+  function paintE() {
+    const you = S && S.you; if (!you) return;
+    $('ePrev').innerHTML = typeof eIcon === 'string' ? `<img src="/families/${eIcon}" alt="">` : Art.avatar(Object.assign({}, you, { icon: null }));
+    $('eClear').classList.toggle('hide', typeof eIcon !== 'string');
+  }
+  $('editBtn').addEventListener('click', () => {
+    const you = S && S.you; if (!you) return;
+    eIcon = you.icon ? you.icon.replace('/families/', '') : null;
+    $('eName').value = you.name; $('eNick').value = you.nick || ''; $('eErr').textContent = '';
+    $('editOv').classList.remove('hide'); paintE();
+  });
+  $('eCancel').onclick = () => $('editOv').classList.add('hide');
+  $('eClear').onclick = () => { eIcon = null; paintE(); };
+  $('eFile').onchange = async () => {
+    const file = $('eFile').files[0]; if (!file) return; $('eErr').textContent = 'מעלה…';
+    try {
+      const bmp = await createImageBitmap(file), z = 256, cv = document.createElement('canvas'); cv.width = cv.height = z;
+      const sc = Math.max(z / bmp.width, z / bmp.height); cv.getContext('2d').drawImage(bmp, (z - bmp.width * sc) / 2, (z - bmp.height * sc) / 2, bmp.width * sc, bmp.height * sc);
+      const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.88));
+      const r = await fetch('/api/icon?token=' + encodeURIComponent(localStorage.getItem(TOKEN_KEY) || ''), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      if (!r.ok) throw new Error(r.status);
+      eIcon = (await r.json()).icon; $('eErr').textContent = ''; paintE();
+    } catch (_) { $('eErr').textContent = 'העלאת התמונה נכשלה'; }
+    $('eFile').value = '';
+  };
+  $('eSave').onclick = () => {
+    const name = $('eName').value.trim(); if (!name) { $('eErr').textContent = 'חסר שם'; return; }
+    net.send({ t: 'editMe', name, nick: $('eNick').value.trim(), icon: eIcon === undefined ? null : eIcon }); $('editOv').classList.add('hide'); Sfx.good();
+  };
+
   /* ---------- חיבור ---------- */
   net = Net.connect({
     role: 'play',

@@ -32,6 +32,7 @@
     <div id="waitAv" class="avBig"></div>
     <div id="waitName" class="famName"></div>
     <div id="waitMsg" class="msg"></div>
+    <button id="editBtn" class="btn alt editBtn">✏️ עריכת שם ותמונה</button>
     <div class="srcNote"></div>
   </section>
 
@@ -75,6 +76,14 @@
 
   <div id="penalty" class="ov hide"><div id="penaltyBox"></div></div>
   <div id="pauseOv" class="ov hide"><div>הַמִּשְׂחָק מֻשְׁהֶה</div></div>
+  <div id="editOv" class="ov hide editOv"><div class="editCard">
+    <h3>עריכת המשפחה</h3>
+    <label for="eName">שם המשפחה</label><input id="eName" maxlength="22" autocomplete="off">
+    <label for="eNick">כינוי</label><input id="eNick" maxlength="24" autocomplete="off">
+    <div class="eRow"><div id="ePrev" class="ePrev"></div><div><label class="btn alt eUp">📷 העלאת תמונה<input id="eFile" type="file" accept="image/*" hidden></label> <button id="eClear" class="btn alt eUp hide" type="button">הסרת תמונה</button></div></div>
+    <div id="eErr" class="eErr"></div>
+    <div class="eBtns"><button id="eSave" class="btn">שמירה</button><button id="eCancel" class="btn alt">ביטול</button></div>
+  </div></div>
   <div id="giftToast" class="giftToast hide"></div>
   <div id="conn" class="conn-banner hide">מתחבר מחדש…</div>
 </div>

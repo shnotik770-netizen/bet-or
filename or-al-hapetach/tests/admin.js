@@ -39,16 +39,27 @@ const snap = (o) => JSON.parse(JSON.stringify(o));
   const st2 = await hostState();
   check('עריכה: שם וכינוי עודכנו', st2.families[1].name === 'משפחת לוי-כהן' && st2.families[1].nick === 'הנמרים');
   await host.screenshot({ path: path.join(SHOTS, 'admin-03-list.png'), fullPage: true });
+  // שינוי סדר
+  await host.click('.fam.open button:has-text("הַעֲלָה")'); await sleep(500);
+  const st2b = await hostState();
+  check('שינוי סדר: משפחה 2 עלתה למקום הראשון', st2b.families[0].name === 'משפחת לוי-כהן' && st2b.families[1].name === 'משפחת כהן');
   // טלפון משפחה בוחר מהרשימה
   const pc = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true }); const ph = await pc.newPage(); watch(ph, 'play');
   await ph.goto(BASE + '/play'); await ph.waitForSelector('#claimList button');
   check('טלפון: רשימת המשפחות מופיעה', (await ph.$$('#claimList button')).length === 2);
   await ph.screenshot({ path: path.join(SHOTS, 'admin-04-play-pick.png') });
   await ph.click('#claimList button >> nth=0'); await ph.waitForSelector('#vWait:not(.hide)');
+  // המשפחה עצמה עורכת שם ותמונה
+  await ph.click('#editBtn'); await ph.fill('#eName', 'משפחת כהן החדשה'); await ph.fill('#eNick', 'הדובים');
+  await ph.setInputFiles('#eFile', path.join(SHOTS, 'admin-01-login.png')); await ph.waitForSelector('#ePrev img', { timeout: 8000 });
+  await ph.screenshot({ path: path.join(SHOTS, 'admin-05-family-edit.png') });
+  await ph.click('#eSave'); await sleep(600);
+  const stE = await hostState(); const fe = stE.families.find((x) => x.name === 'משפחת כהן החדשה');
+  check('משפחה עורכת בעצמה: שם, כינוי ותמונה התעדכנו אצל המנחה', fe && fe.nick === 'הדובים' && !!fe.icon, fe ? fe.nick + ' ' + fe.icon : 'לא נמצאה');
   // משחק חדש
   host.on('dialog', (d) => d.accept());
   await host.click('#ctrl button:has-text("התחל מירוץ")'); await sleep(500);
-  await host.click('.fam:nth-of-type(1) .fr'); await host.click('.fam.open button:has-text("דלג")'); await sleep(500);
+  if (!(await host.locator('.fam').first().evaluate((e) => e.classList.contains('open')))) await host.click('.fam:nth-of-type(1) .fr'); await host.locator('.fam').first().locator('button:has-text("דלג")').click(); await sleep(500);
   const st3 = await hostState();
   check('המשחק רץ והנר עלה', st3.phase === 'running' && st3.families[0].lit === 1);
   await host.click('#newGame'); await sleep(600);

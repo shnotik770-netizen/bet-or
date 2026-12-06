@@ -42,6 +42,7 @@
       el.querySelector('.fr').onclick = () => { open.has(f.id) ? open.delete(f.id) : open.add(f.id); render(); };
       const A = el.querySelector('.act');
       const ab = (t, cls, fn) => { const b = document.createElement('button'); b.textContent = t; if (cls) b.className = cls; b.onclick = (e) => { e.stopPropagation(); fn(); }; A.appendChild(b); };
+      if (S.phase === 'lobby' || S.phase === 'intro') { ab('⬆ הַעֲלָה', '', () => act('move', { id: f.id, dir: 'up' })); ab('⬇ הוֹרֵד', '', () => act('move', { id: f.id, dir: 'down' })); }
       ab('💡 רמז', '', () => { act('hint', { id: f.id }); toast('נשלח רמז ל' + f.name); });
       ab('⏭ דלג שלב', '', () => { if (confirm(`לדלג בשביל ${f.name} על נר ${f.stage}?`)) act('skip', { id: f.id }); });
       ab('✏️ עריכה', '', () => openForm(f));
@@ -51,6 +52,7 @@
       if (S.phase === 'lobby' || S.phase === 'intro') ab('🗑 הסר', 'd', () => act('remove', { id: f.id }));
     });
     [...L.children].forEach((e) => { if (!ids.has(e.dataset.id)) e.remove(); });
+    S.families.forEach((f) => { const e = L.querySelector(`[data-id="${f.id}"]`); if (e) L.appendChild(e); });
   }
   setInterval(() => { if (S) $('clk').textContent = Net.fmt(clock.now()); }, 250);
 
