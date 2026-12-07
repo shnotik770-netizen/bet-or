@@ -37,6 +37,7 @@ h1 { margin: 0 0 8px; font-size: 1.5rem; color: var(--gold); }
 #fform .card { background: var(--night2); border-radius: 20px; padding: 16px; width: min(96vw, 460px); box-shadow: 0 0 0 3px #ffffff22; }
 #fform h2 { margin: 0 0 10px; color: var(--gold); }
 #fform label { display: block; font-weight: 800; margin: 10px 0 4px; }
+#sform { position: fixed; inset: 0; background: #000b; z-index: 85; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 14px; } #sform .card { background: var(--night2); border-radius: 20px; padding: 16px; width: min(96vw, 460px); } #sform h2 { margin: 0 0 10px; color: var(--gold); } #sform input { width: 100%; box-sizing: border-box; font-size: 1.2rem; padding: .5em; border-radius: 12px; border: 0; font-family: inherit; margin-bottom: 8px; }
 #fform input[type=text] { width: 100%; font-size: 1.2rem; padding: .5em; border-radius: 12px; border: 0; font-family: inherit; }
 .rowc { display: flex; gap: 8px; flex-wrap: wrap; }
 .sw { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; } .sw.sel { border-color: #fff; box-shadow: 0 0 0 2px #000; }
@@ -58,8 +59,12 @@ h1 { margin: 0 0 8px; font-size: 1.5rem; color: var(--gold); }
   <div class="addrow"><button id="addFam" class="btn alt">➕ הוספת משפחה</button></div>
   <div id="list"></div>
   <details class="more"><summary>✨ איחולים מהמשפחות (<span id="wcnt">0</span>)</summary><div id="wlist"></div></details>
-  <div class="more"><button id="newGame">🔄 משחק חדש (שומר את המשפחות)</button> <button id="reset">מחיקת הכול</button></div>
+  <div class="more"><button id="setupNew" class="sm">🆕 משחק חדש: כמה משפחות?</button> <button id="newGame">🔄 משחק חדש (שומר את המשפחות)</button> <button id="reset">מחיקת הכול</button></div>
 </div>
+<div id="sform" class="hide"><div class="card">
+  <h2>משחק חדש</h2><label for="sClan">שם המשפחה המורחבת</label><input id="sClan" type="text" maxlength="30" placeholder="למשל: משפחת כהן"><label for="sAlert">נוסח ההתראה למשתתפים</label><input id="sAlert" type="text" maxlength="200"><label>שמות המשפחות</label><div id="sFields"></div><div id="sErr" class="fe"></div>
+  <div class="fbtns"><button id="sCancel" class="btn alt" type="button">ביטול</button><button id="sGo" class="btn" type="button">יצירת המשחק</button></div>
+</div></div>
 <div id="fform" class="hide"><div class="card">
   <h2 id="fTitle"></h2>
   <label for="fName">שם המשפחה</label><input id="fName" type="text" maxlength="22" autocomplete="off">

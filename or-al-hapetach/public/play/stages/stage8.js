@@ -14,7 +14,7 @@
       root.innerHTML = `<div class="kit"><div class="kit-center"><div class="s8-big" id="s8t">מַדְלִיקִים אֶת הַלֶּהָבָה</div><div class="s-expl">מַצְלִיחִים 3 הַדְלָקוֹת בַּתִּזְמוּן, וְאָז מַעֲבִירִים אֶת הַלֶּהָבָה לְמִשְׁפָּחָה שֶׁעוֹד לֹא הִגִּיעָה לַנֵּר הַשְּׁמִינִי. הִיא תְּקַבֵּל 15 שְׁנִיּוֹת בּוֹנוּס</div><div class="s8-fl">${[0, 1, 2].map(() => `<svg viewBox="-30 -50 60 100">${Art.flameSVG(0, 0, 1)}</svg>`).join('')}</div><div class="s8-track"><div class="s8-zone"></div><div class="s8-cur"></div></div><button class="btn" id="s8b" style="min-height:90px;font-size:1.7rem;width:92%">🔥 עַכְשָׁיו!</button></div></div>`;
       const box = root.querySelector('.kit-center'), track = root.querySelector('.s8-track'), zone = root.querySelector('.s8-zone'), cur = root.querySelector('.s8-cur'), t = root.querySelector('#s8t');
       const fl = [...root.querySelectorAll('.s8-fl svg')];
-      let n = 0, pos = 0, dir = 1, speed = 0.8, zc = 0.5, zw = 0.16, dead = false, stage = 'hit', hintT = 0;
+      let n = 0, pos = 0, dir = 1, speed = 0.5, zc = 0.5, zw = 0.24, dead = false, stage = 'hit', hintT = 0;
       const place = () => { zc = 0.15 + Math.random() * 0.7; zone.style.left = (zc - zw / 2) * 100 + '%'; zone.style.width = zw * 100 + '%'; track.dataset.zone = zc.toFixed(3); track.dataset.w = zw; };
       const loop = Kit.loop((dt) => {
         if (stage !== 'hit') return;
@@ -37,8 +37,8 @@
       }
       root.querySelector('#s8b').addEventListener('click', () => {
         if (stage !== 'hit') return;
-        if (Math.abs(pos - zc) <= zw / 2) {
-          fl[n].classList.add('on'); n++; api.sfx.land(); api.stat('flame'); speed += 0.12; zw = Math.max(0.1, zw - 0.015);
+        if (Math.abs(pos - zc) <= zw / 2 + 0.02) {
+          fl[n].classList.add('on'); n++; api.sfx.land(); api.stat('flame'); speed += 0.05; zw = Math.max(0.17, zw - 0.015);
           if (n >= HITS) { api.sfx.bonus(); t.textContent = 'הַלֶּהָבָה בּוֹעֶרֶת!'; stage = 'wait'; setTimeout(() => !dead && pass(), 900); } else place();
         } else { api.sfx.wrong(); try { navigator.vibrate && navigator.vibrate(80); } catch (_) {} t.textContent = 'כִּמְעַט… עוֹד פַּעַם'; }
       });

@@ -93,7 +93,7 @@ section { flex: 1; min-height: 0; position: relative; }
 .pre .slots { flex: none; height: 11rem; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: 1fr; gap: .5rem; }
 .pre .slot { font-size: 1rem; border-radius: 1rem; text-align: center; padding: .2rem; }
 .pre .slot .av { width: 4.2rem; height: 4.2rem; } .pre .slot .nm { font-size: 1.1rem; } .pre .slot .nick { display: none; }
-.pre #phaseLabel, .pre .brand h1, .pre #clock, .pre #srcBar { visibility: hidden; }
+.pre .brand h1, .pre #clock, .pre #srcBar { visibility: hidden; }
 .wText .wBy { font-size: 2rem; color: #fff3d8; margin-top: 1.2rem; font-weight: 700; text-shadow: none; } .wText.isWish #wMain { color: #fff3d8; text-shadow: 0 0 1.5rem #f7c64b88; }
 .pre .qrpanel { width: 15rem; padding: .8rem; border-radius: 1.2rem; gap: .3rem; } .pre .qrbox { width: 12rem; height: 12rem; padding: .3rem; border-radius: .6rem; } .pre .qrtext { font-size: 1.3rem; text-align: center; } .pre .qrurl { font-size: .8rem; word-break: break-all; text-align: center; }
 .pre .qrpanel { align-self: flex-start; }
@@ -115,3 +115,4 @@ section { flex: 1; min-height: 0; position: relative; }
 @keyframes passIn { 0% { transform: scale(.6); opacity: 0; } 8% { transform: scale(1.04); opacity: 1; } 14% { transform: scale(1); } 90% { transform: scale(1); opacity: 1; } 100% { transform: scale(.96); opacity: 0; } }
 .passAv { width: 13rem; height: 13rem; flex: none; } .passAv svg, .passAv .imgav { width: 100%; height: 100%; }
 .passTx { flex: 1; min-width: 0; text-align: center; } .passNm { font-size: 7.5rem; font-weight: 900; color: var(--gold); line-height: 1.05; text-shadow: 0 0 2rem #f7c64b77; overflow-wrap: anywhere; } .passSt { font-size: 4.6rem; font-weight: 800; color: #fff3d8; margin-top: .6rem; line-height: 1.15; }
+.pre #phaseLabel { font-size: 3rem; font-weight: 800; color: var(--gold); text-shadow: 0 0 1.5rem #f7c64b66; }

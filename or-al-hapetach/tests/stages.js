@@ -26,7 +26,7 @@ const only = process.argv[2] ? process.argv[2].split(',').map(Number) : [2, 3, 4
     const p = await c.newPage(); watch(p, who); await p.goto(BASE + '/play'); await p.waitForSelector('#claimList button');
     await p.locator('#claimList button').nth(famIdx).click(); await p.waitForSelector('#vWait:not(.hide)'); return p;
   };
-  const A = await phone('A', 0), B = await phone('B', 0); // B מקבלת את המשפחה הפנויה הראשונה (השנייה)
+  const A = await phone('A', 0), B = await phone('B', 1); // B בוחרת את המשפחה השנייה (הרשימה כוללת גם משפחות שיש בהן טלפון אחד)
   const scr = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage(); watch(scr, 'screen'); await scr.goto(BASE + '/screen');
   const fam = (i) => HS.families[i];
   act('start'); await sleep(500);

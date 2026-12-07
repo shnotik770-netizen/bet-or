@@ -115,7 +115,7 @@
       const st = size ? `width:${size}px;height:${size}px;` : '';
       return `<div class="imgav" style="--c:${c};${st}"><img src="${f.icon}" alt="" draggable="false"></div>`;
     }
-    return logoSVG(c, size);
+    return logoSVG('#ffd36b', size);
   }
 
   /** לוגו זמני "נוטיקים" לכל מי שעוד אין לו אייקון */

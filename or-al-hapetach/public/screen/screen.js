@@ -43,17 +43,30 @@
   $('hostQrOv').addEventListener('click', () => $('hostQrOv').classList.add('hide'));
 
   /* ---------- לובי ---------- */
-  const WELCOME = ['חַג חֲנֻכָּה שָׂמֵחַ!', 'יְחִי הַמֶּלֶךְ הַמָּשִׁיחַ!', 'בְּרוּכִים הַבָּאִים!', 'מְעַט אוֹר דּוֹחֶה הַרְבֵּה מִן הַחֹשֶׁךְ', 'שְׂמֵחִים יַחַד, מִשְׁפָּחוֹת מְאִירוֹת', 'עוֹד נֵר, עוֹד אוֹר, עוֹד שִׂמְחָה', 'הַנֵּרוֹת הַלָּלוּ קֹדֶשׁ הֵם', 'חַג אוֹרִים שָׂמֵחַ לְכֻלָּם!'];
+  const WELCOME_BASE = ['חַג חֲנֻכָּה שָׂמֵחַ!', 'יְחִי הַמֶּלֶךְ הַמָּשִׁיחַ!', 'בְּרוּכִים הַבָּאִים!', 'מְעַט אוֹר דּוֹחֶה הַרְבֵּה מִן הַחֹשֶׁךְ', 'שְׂמֵחִים יַחַד, מִשְׁפָּחוֹת מְאִירוֹת', 'עוֹד נֵר, עוֹד אוֹר, עוֹד שִׂמְחָה', 'הַנֵּרוֹת הַלָּלוּ קֹדֶשׁ הֵם', 'חַג אוֹרִים שָׂמֵחַ לְכֻלָּם!'];
   let wishKey = '';
+  const welcomeList = () => (S && S.clan ? [`בְּרוּכִים הַבָּאִים לְ${S.clan}!`] : []).concat(WELCOME_BASE);
   let wIdx = -1, wTimer = null, wishIdx = 0;
+  // כמה נרות דולקים בחנוכייה של מסך הפתיחה: 4 עד מחר ב-15:30 (שעון ישראל), ואז נר נוסף בכל יום ב-15:30
+  function welcomeCandles(now = Date.now()) {
+    const q = new URLSearchParams(location.search).get('candles'); if (q) return Math.max(1, Math.min(8, +q || 4));
+    let n = 4;
+    [Date.UTC(2026, 11, 8, 13, 30), Date.UTC(2026, 11, 9, 13, 30), Date.UTC(2026, 11, 10, 13, 30), Date.UTC(2026, 11, 11, 13, 30)].forEach((t) => { if (now >= t) n++; });
+    return n;
+  }
+  function paintCandles() {
+    const m = $('wMenorah'), n = welcomeCandles();
+    for (let k = 0; k <= 8; k++) m.querySelector(`[data-c="${k}"] .lit-wrap`).classList.toggle('off', !(k === 0 || k <= n));
+  }
   function startWelcome() {
     if (wTimer) return;
     const m = $('wMenorah');
     if (!m.firstChild) {
       m.innerHTML = Art.menorahSVG(0);
-      [0, 1, 2, 3, 4].forEach((k) => m.querySelector(`[data-c="${k}"] .lit-wrap`).classList.remove('off'));
     }
+    paintCandles();
     const tick = () => {
+      paintCandles();
       const t = $('wText'); t.classList.remove('in');
       const ws = ((S && S.wishes) || []).slice().reverse(); // החדשים ראשונים
       wIdx++;
@@ -62,7 +75,7 @@
       setTimeout(() => {
         const main = $('wMain'), by = $('wBy');
         if (useWish) { const w = ws[wishIdx++ % ws.length]; main.textContent = w.text; by.textContent = 'איחול מ' + w.by; t.classList.add('isWish'); main.style.fontSize = w.text.length > 55 ? '2.6rem' : w.text.length > 32 ? '3.1rem' : w.text.length > 18 ? '3.8rem' : '4.6rem'; }
-        else { main.textContent = WELCOME[(wIdx >> (ws.length ? 1 : 0)) % WELCOME.length]; by.textContent = ''; t.classList.remove('isWish'); main.style.fontSize = ''; }
+        else { main.textContent = welcomeList()[(wIdx >> (ws.length ? 1 : 0)) % welcomeList().length]; by.textContent = ''; t.classList.remove('isWish'); main.style.fontSize = ''; }
         t.classList.add('in');
       }, 600);
       return useWish ? 25000 : 5200;
@@ -76,7 +89,8 @@
     if (!el.children.length) for (let i = 0; i < 10; i++) el.insertAdjacentHTML('beforeend', '<div class="slot"></div>');
     [...el.children].forEach((slot, i) => {
       const f = st.families[i];
-      if (!f) { slot.className = 'slot'; slot.innerHTML = 'מְחַכִּים לְמִשְׁפָּחָה…'; slot.dataset.id = ''; return; }
+      if (!f) { slot.className = 'slot'; slot.innerHTML = st.families.length ? '' : 'מְחַכִּים לְמִשְׁפָּחָה…'; slot.style.visibility = st.families.length ? 'hidden' : ''; slot.dataset.id = ''; return; }
+      slot.style.visibility = '';
       const key = [f.name, f.nick, f.connected, f.icon].join('|');
       if (slot.dataset.id === f.id && slot.dataset.n === key) return;
       slot.dataset.id = f.id; slot.dataset.n = key;
@@ -249,6 +263,7 @@
     $('finale').classList.toggle('hide', ph !== 'finished');
     $('pauseOv').classList.toggle('hide', ph !== 'paused');
     document.body.classList.toggle('pre', ph === 'lobby');
+    if (ph === 'lobby') $('phaseLabel').textContent = st.clan || '';
     if (ph === 'lobby') { renderLobby(st); startWelcome(); } else stopWelcome();
     if (ph === 'running' || ph === 'paused') { renderBoard(st); }
     if (ph === 'finished') renderFinale(st);

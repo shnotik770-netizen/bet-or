@@ -86,6 +86,8 @@ function freshState() {
     families: seedFamilies(),
     lastLine: null,
     finishOrder: [],
+    clan: '',
+    alertText: 'ביקשו להזכיר לשמור על הילדים שלא יופיעו למטה',
     wishes: [],
     seq: 0,
   };
@@ -172,6 +174,7 @@ function baseState() {
     families: S.families.map((f) => pubFamily(f, rk)),
     lastLine: S.lastLine,
     alert: S.alert || null,
+    clan: S.clan || '',
     wishes: (S.wishes || []).map((w) => { const fm = S.families.find((x) => x.id === w.fid); return { id: w.id, text: w.text, by: fm ? fm.name : w.by, fid: w.fid }; }),
     awards: S.phase === 'finished' ? awards() : null,
     max: MAX_FAMILIES, preset: true,
@@ -182,13 +185,14 @@ function stateFor(client) {
   if (client.role === 'host') {
     st.unverified = unverified();
     st.playUrl = BASE_URL + '/play';
+    st.alertText = S.alertText || '';
   }
   if (client.role === 'play') {
     const f = client.fid && S.families.find((x) => x.id === client.fid);
     const you = f ? st.families.find((x) => x.id === f.id) : null;
     const line = you && you.awaiting ? lineFor(you.lit) : null;
     return {
-      phase: st.phase, introAt: st.introAt, gameMs: st.gameMs, serverNow: st.serverNow, max: MAX_FAMILIES, preset: true, alert: S.alert || null,
+      phase: st.phase, introAt: st.introAt, gameMs: st.gameMs, serverNow: st.serverNow, max: MAX_FAMILIES, preset: true, alert: S.alert || null, clan: S.clan || '',
       you, youLine: line ? Object.assign({}, line, { n: you.lit }) : null,
       took: { chars: S.families.map((x) => x.char), colors: S.families.map((x) => x.color) },
       claimable: f ? [] : S.families.filter(claimOpen).map((x) => ({ id: x.id, name: x.name, nick: x.nick || '', icon: x.icon ? '/families/' + x.icon : null, color: x.color, char: x.char })),
@@ -422,11 +426,27 @@ function onHost(c, m) {
       }
       break;
     case 'alert':
-      S.alert = { id: rid(4), text: nameOk(m.text, 200) || 'ביקשו להזכיר לשמור על הילדים שלא יופיעו למטה' };
+      { const text = nameOk(m.text, 200) || S.alertText; if (!text) return send(c, { t: 'err', code: 'invalid' }); S.alert = { id: rid(4), text }; }
+      break;
+    case 'setAlertText':
+      S.alertText = nameOk(m.text, 200);
+      if (S.alert && S.alertText) S.alert.text = S.alertText;
       break;
     case 'alertOff':
       S.alert = null;
       break;
+    case 'setup': {
+      // משחק חדש עם משפחות חדשות: המנחה מזין שמות, כולן מקבלות לוגו כללי אחיד
+      const names = (Array.isArray(m.names) ? m.names : []).map((n) => nameOk(n, 22)).filter(Boolean).slice(0, MAX_FAMILIES);
+      if (!names.length) return send(c, { t: 'err', code: 'invalid' });
+      clients.forEach((p) => { if (p.role === 'play') { send(p, { t: 'kicked' }); p.fid = null; } });
+      const key = S.hostKey;
+      const prevAlert = S.alertText;
+      S = freshState(); S.hostKey = key; S.families = [];
+      S.clan = nameOk(m.clan, 30); S.alertText = nameOk(m.alertText, 200) || prevAlert;
+      names.forEach((name, i) => S.families.push(newFamily({ name, color: i % 10, char: i % 9, preset: true })));
+      break;
+    }
     case 'delWish':
       S.wishes = (S.wishes || []).filter((w) => w.id !== m.wid);
       break;

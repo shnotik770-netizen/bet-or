@@ -21,7 +21,13 @@
     (S.wishes || []).forEach((w) => { const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:8px;align-items:center;margin:6px 0'; const sp = document.createElement('span'); sp.style.flex = '1'; sp.textContent = `${w.by}: ${w.text}`; const x = document.createElement('button'); x.className = 'sm'; x.textContent = '✕'; x.onclick = () => act('delWish', { wid: w.id }); d.append(sp, x); wl.appendChild(d); });
 
     const c = $('ctrl'); c.innerHTML = '';
-    const alertBtn = document.createElement('button'); alertBtn.className = 'btn ' + (S.alert ? '' : 'alt'); alertBtn.style.background = '#d62828'; alertBtn.style.color = '#fff'; alertBtn.textContent = S.alert ? '🚨 ביטול ההתראה האדומה' : '🚨 התראה אדומה להורים'; alertBtn.onclick = () => { if (S.alert) act('alertOff'); else act('alert'); }; $('alertSlot').replaceChildren(alertBtn);
+    const alertBtn = document.createElement('button'); alertBtn.className = 'btn ' + (S.alert ? '' : 'alt'); alertBtn.style.background = '#d62828'; alertBtn.style.color = '#fff';
+    alertBtn.textContent = S.alert ? '📣 ביטול ההתראה למשתתפים' : '📣 התראה למשתתפים';
+    alertBtn.onclick = () => { if (S.alert) return act('alertOff'); if (!S.alertText) { const t = prompt('נוסח ההתראה:'); if (!t) return; act('setAlertText', { text: t }); act('alert', { text: t }); } else act('alert'); };
+    const editBtn = document.createElement('button'); editBtn.className = 'sm'; editBtn.textContent = '✏️ עריכת נוסח'; editBtn.title = S.alertText || '';
+    editBtn.onclick = () => { const t = prompt('נוסח ההתראה למשתתפים:', S.alertText || ''); if (t !== null) act('setAlertText', { text: t }); };
+    const prevTxt = document.createElement('div'); prevTxt.style.cssText = 'font-size:.9rem;opacity:.8;margin-top:4px'; prevTxt.textContent = 'נוסח נוכחי: ' + (S.alertText || '(ריק)');
+    $('alertSlot').replaceChildren(alertBtn, ' ', editBtn, prevTxt);
     const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; c.appendChild(b); return b; };
     if (S.phase === 'lobby') { btn('▶ הַפְעָלַת פְּתִיחָה', 'alt', () => act('intro')); btn('התחל מירוץ', '', () => act('start')).disabled = !S.families.length; }
     if (S.phase === 'intro') btn('🏁 התחל מירוץ', '', () => act('start')).disabled = !S.families.length;
@@ -60,6 +66,22 @@
   }
   setInterval(() => { if (S) $('clk').textContent = Net.fmt(clock.now()); }, 250);
 
+  $('setupNew').onclick = () => {
+    const a = prompt('כמה משפחות משתתפות? (1 עד 10)', '9'); if (a === null) return;
+    const n = Math.max(1, Math.min(10, parseInt(a, 10) || 0)); if (!n) return;
+    const f = $('sFields'); f.innerHTML = '';
+    for (let i = 0; i < n; i++) { const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 22; inp.placeholder = `משפחה ${i + 1}`; inp.autocomplete = 'off'; f.appendChild(inp); }
+    $('sClan').value = ''; $('sAlert').value = S.alertText || '';
+    $('sErr').textContent = ''; $('sform').classList.remove('hide'); f.firstChild.focus();
+  };
+  $('sCancel').onclick = () => $('sform').classList.add('hide');
+  $('sGo').onclick = () => {
+    const names = [...$('sFields').querySelectorAll('input')].map((i) => i.value.trim());
+    if (!$('sClan').value.trim()) { $('sErr').textContent = 'חסר שם המשפחה המורחבת'; return; }
+    if (names.some((x) => !x)) { $('sErr').textContent = 'חסר שם באחת המשפחות'; return; }
+    if (!confirm('ליצור משחק חדש? המשפחות והניקוד הקודמים יימחקו.')) return;
+    act('setup', { names, clan: $('sClan').value, alertText: $('sAlert').value }); $('sform').classList.add('hide');
+  };
   $('newGame').onclick = () => { if (confirm('להתחיל משחק חדש? הניקוד יתאפס, ורשימת המשפחות והאייקונים נשארים.')) act('newGame'); };
   $('reset').onclick = () => { if (confirm('למחוק את כל המשפחות ולהתחיל מאפס?')) act('reset', { confirm: true }); };
 

@@ -15,9 +15,10 @@
     mount(root, api) {
       root.innerHTML = `<div class="kit"><div class="s5-main"><div class="s5-flame"></div><div class="s5-days">${'<i></i>'.repeat(NEED)}</div><div class="s5-track"><div class="s5-zone"></div><div class="s5-cur"></div></div><div class="msg" id="s5m" style="font-weight:800;min-height:1.6em"></div></div><button class="btn s5-btn">🕯 הַדְלֵקוּ!</button></div>`;
       const track = root.querySelector('.s5-track'), zone = root.querySelector('.s5-zone'), cur = root.querySelector('.s5-cur'), days = [...root.querySelectorAll('.s5-days i')], msg = root.querySelector('#s5m'), flameBox = root.querySelector('.s5-flame');
-      let n = 0, pos = 0, dir = 1, speed = 0.55, zc = 0.5, zw = 0.22, dead = false, finished = false, hintT = 0;
+      let n = 0, pos = 0, dir = 1, speed = 0.42, zc = 0.5, zw = 0.28, dead = false, finished = false, hintT = 0;
       const paintFlame = () => { flameBox.innerHTML = `<svg viewBox="-30 -50 60 100" width="${60 + n * 8}" height="${100 + n * 12}"><rect x="-9" y="0" width="18" height="46" rx="4" fill="#fffaf0" stroke="#d9c9a3" stroke-width="2"/>${Art.flameSVG(0, -2, 0.6 + n * 0.12)}</svg>`; };
       const place = () => { zc = 0.15 + Math.random() * 0.7; zone.style.left = (zc - zw / 2) * 100 + '%'; zone.style.width = zw * 100 + '%'; track.dataset.zone = zc.toFixed(3); track.dataset.w = zw; };
+      const tune = () => { speed = Math.min(0.66, 0.42 + n * 0.03); zw = Math.max(0.18, 0.28 - n * 0.012); }; // הקושי תלוי במספר הנרות הנוכחי: פחתו נרות, חוזר להאט
       const paint = () => { days.forEach((d, i) => d.classList.toggle('on', i < n)); paintFlame(); };
       const loop = Kit.loop((dt) => {
         if (finished) return;
@@ -26,10 +27,10 @@
       });
       root.querySelector('.s5-btn').addEventListener('click', () => {
         if (finished) return;
-        if (Math.abs(pos - zc) <= zw / 2) {
-          n++; api.sfx.land(); api.stat('flame'); msg.textContent = `יוֹם ${n}!`; speed = Math.min(1.1, speed + 0.06); zw = Math.max(0.14, zw - 0.012); place(); paint();
+        if (Math.abs(pos - zc) <= zw / 2 + 0.02) {
+          n++; api.sfx.land(); api.stat('flame'); msg.textContent = `יוֹם ${n}!`; tune(); place(); paint();
           if (n >= NEED) { finished = true; api.sfx.bonus(); msg.textContent = 'הַשֶּׁמֶן הִסְפִּיק לִשְׁמוֹנָה יָמִים!'; setTimeout(() => !dead && api.done(), 1400); }
-        } else { if (n > 0) n--; api.sfx.wrong(); msg.textContent = 'הַשֶּׁמֶן נִשְׁפַּךְ… אֶחָד פָּחוֹת'; try { navigator.vibrate && navigator.vibrate(80); } catch (_) {} paint(); }
+        } else { if (n > 0) n--; tune(); place(); api.sfx.wrong(); msg.textContent = 'הַשֶּׁמֶן נִשְׁפַּךְ… אֶחָד פָּחוֹת'; try { navigator.vibrate && navigator.vibrate(80); } catch (_) {} paint(); }
       });
       place(); paint();
       return {
