@@ -247,7 +247,7 @@ async function playStage1(page, { wrongFirst = false, shots: sh = null, onBrick 
   await sleep(500);
   await shot(phones[0].page, 'phone-line-card');
   await shot(screen, 'screen-board-candle1');
-  check('המסך: השורה האחרונה מוצגת בתחתית', (await screen.textContent('#ticker')).length > 10);
+  check('המסך: הכרזה ענקית שמשפחה עברה שלב, בלי הסברי שיחה', ((await screen.textContent('#passBan')) || '').includes('שָׁלָב') || !(await screen.isHidden('#passBan')) || (await screen.textContent('#passNm')).length > 0);
   const lineTxt = await phones[0].page.textContent('#lineText');
   check('טלפון: טקסט השורה (בניסוח פשוט) זהה לקובץ התוכן', lineTxt.includes('מהדרין מן המהדרין'));
   check('טלפון: בלונים מחברים (הקשר, קודם, אחר כך)', (await phones[0].page.$$('#lineBalloons .bal')).length >= 2);

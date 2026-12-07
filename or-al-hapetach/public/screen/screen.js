@@ -250,7 +250,7 @@
     $('pauseOv').classList.toggle('hide', ph !== 'paused');
     document.body.classList.toggle('pre', ph === 'lobby');
     if (ph === 'lobby') { renderLobby(st); startWelcome(); } else stopWelcome();
-    if (ph === 'running' || ph === 'paused') { renderBoard(st); renderTicker(st); }
+    if (ph === 'running' || ph === 'paused') { renderBoard(st); }
     if (ph === 'finished') renderFinale(st);
     // איחולים רצים בתחתית המסך בזמן המשחק
     const ws = (st.wishes || []).slice().reverse(), showRun = ws.length && (ph === 'running' || ph === 'paused');
@@ -290,13 +290,30 @@
     $('board').style.position = 'relative'; $('board').appendChild(svg);
     setTimeout(() => svg.remove(), 2600);
   }
+  // הכרזה ענקית: משפחה עברה שלב
+  const passQ = []; let passBusy = false;
+  function passNext() {
+    const it = passQ.shift();
+    if (!it) { passBusy = false; return; }
+    passBusy = true;
+    const f = (S && S.families.find((x) => x.id === it.id)); if (!f) return passNext();
+    const col = Art.COLORS[f.color] ? Art.COLORS[f.color].hex : '#ffd36b';
+    const st = CONTENT && CONTENT.stages[it.n - 1];
+    const ban = $('passBan'); ban.style.setProperty('--c', col);
+    $('passAv').innerHTML = Art.avatar(f);
+    $('passNm').textContent = f.name;
+    $('passSt').textContent = it.n >= 8 ? 'סִיְּמוּ אֶת כׇּל הַשְּׁלָבִים!' : `עָבְרוּ שָׁלָב ${it.n}` + (st ? ` · ${st.name}` : '') + '!';
+    ban.classList.remove('hide'); ban.classList.remove('go'); void ban.offsetWidth; ban.classList.add('go');
+    setTimeout(() => { ban.classList.add('hide'); setTimeout(passNext, 250); }, passQ.length > 2 ? 2200 : 3600);
+  }
   function onEvent(ev) {
+    if (ev.kind === 'candle' && S && S.phase === 'running') { passQ.push({ id: ev.id, n: ev.n }); if (!passBusy) passNext(); }
     if (ev.kind === 'beam') { Sfx.bonus(); beam(ev); }
     if (ev.kind === 'finish') { Sfx.fanfare(); setTimeout(() => Sfx.bonus(), 900); }
     if (ev.kind === 'candle') { Sfx.candle(ev.n); if (ev.first) setTimeout(() => Sfx.fanfare(), 700); }
   }
 
-  fetch('/api/content').then((r) => r.json()).then((c) => { CONTENT = c; if (S && S.phase === 'finished') renderFinale(S); $('srcBar').textContent = 'הַשּׁוּרוֹת מִבֻּסָּסוֹת עַל ' + c.source.title; }).catch(() => {});
+  fetch('/api/content').then((r) => r.json()).then((c) => { CONTENT = c; if (S && S.phase === 'finished') renderFinale(S); }).catch(() => {});
   Net.connect({
     role: 'screen', onState, onEvent,
     onStatus: (on) => $('conn').classList.toggle('hide', on),
