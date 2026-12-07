@@ -44,7 +44,7 @@
 
   /* ---------- לובי ---------- */
   const WELCOME = ['חַג חֲנֻכָּה שָׂמֵחַ!', 'יְחִי הַמֶּלֶךְ הַמָּשִׁיחַ!', 'בְּרוּכִים הַבָּאִים!', 'מְעַט אוֹר דּוֹחֶה הַרְבֵּה מִן הַחֹשֶׁךְ', 'שְׂמֵחִים יַחַד, מִשְׁפָּחוֹת מְאִירוֹת', 'עוֹד נֵר, עוֹד אוֹר, עוֹד שִׂמְחָה', 'הַנֵּרוֹת הַלָּלוּ קֹדֶשׁ הֵם', 'חַג אוֹרִים שָׂמֵחַ לְכֻלָּם!'];
-  let wIdx = -1, wTimer = null;
+  let wIdx = -1, wTimer = null, wishIdx = 0;
   function startWelcome() {
     if (wTimer) return;
     const m = $('wMenorah');
@@ -52,7 +52,19 @@
       m.innerHTML = Art.menorahSVG(0);
       [0, 1, 2, 3, 4].forEach((k) => m.querySelector(`[data-c="${k}"] .lit-wrap`).classList.remove('off'));
     }
-    const tick = () => { const t = $('wText'); t.classList.remove('in'); setTimeout(() => { wIdx = (wIdx + 1) % WELCOME.length; t.textContent = WELCOME[wIdx]; t.classList.add('in'); }, 600); };
+    const tick = () => {
+      const t = $('wText'); t.classList.remove('in');
+      setTimeout(() => {
+        const ws = (S && S.wishes) || [];
+        wIdx++;
+        // אחרי כל משפט קבוע בא איחול של משפחה (אם יש)
+        const useWish = ws.length && wIdx % 2 === 1;
+        const main = $('wMain'), by = $('wBy');
+        if (useWish) { const w = ws[wishIdx++ % ws.length]; main.textContent = w.text; by.textContent = 'איחול מ' + w.by; t.classList.add('isWish'); main.style.fontSize = w.text.length > 55 ? '2.6rem' : w.text.length > 32 ? '3.1rem' : w.text.length > 18 ? '3.8rem' : '4.6rem'; }
+        else { main.textContent = WELCOME[(wIdx >> (ws.length ? 1 : 0)) % WELCOME.length]; by.textContent = ''; t.classList.remove('isWish'); main.style.fontSize = ''; }
+        t.classList.add('in');
+      }, 600);
+    };
     tick(); wTimer = setInterval(tick, 5200);
   }
   function stopWelcome() { if (wTimer) { clearInterval(wTimer); wTimer = null; } }

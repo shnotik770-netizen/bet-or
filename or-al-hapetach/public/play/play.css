@@ -107,3 +107,4 @@ html { font-size: 17px; }
 .eErr { color: #ff8b78; min-height: 1.3em; font-weight: 700; } .eBtns { display: flex; gap: 8px; margin-top: 10px; } .eBtns .btn { flex: 1; min-height: 54px; font-size: 1.15rem; }
 .photoNote { background: #ffb21e; color: #2a1a00; font-weight: 800; padding: 12px 14px; border-radius: 14px; margin: 10px 0; text-align: center; animation: pnPulse 1.6s ease-in-out infinite; }
 @keyframes pnPulse { 50% { transform: scale(1.03); } }
+.wishBox { width: 100%; margin: 10px 0; text-align: right; } .wishBox textarea { width: 100%; box-sizing: border-box; border-radius: 12px; border: 0; padding: 10px; font: inherit; font-size: 1.1rem; margin: 6px 0; resize: none; }

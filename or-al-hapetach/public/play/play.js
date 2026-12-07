@@ -120,6 +120,7 @@
     if (S.phase === 'lobby' || S.phase === 'intro') {
       unmount(); show('vWait');
       $('waitAv').innerHTML = Art.avatar(you);
+      $('wishBox').classList.toggle('hide', S.phase !== 'lobby' && S.phase !== 'intro');
       $('photoNote').classList.toggle('hide', !!you.icon || S.phase !== 'lobby');
       $('waitName').textContent = you.name + (you.nick ? ' · ' + you.nick : '');
       $('waitMsg').textContent = S.phase === 'intro' ? 'מַבִּיטִים בַּמָּסָךְ הַגָּדוֹל' : 'מַמְתִּינִים לַמַּנְחֶה…';
@@ -230,6 +231,7 @@
     $('ePrev').innerHTML = typeof eIcon === 'string' ? `<img src="/families/${eIcon}" alt="">` : Art.avatar(Object.assign({}, you, { icon: null }));
     $('eClear').classList.toggle('hide', typeof eIcon !== 'string');
   }
+  $('wishBtn').addEventListener('click', () => { const t = $('wishIn').value.trim(); if (!t) return; net.send({ t: 'wish', text: t }); $('wishIn').value = ''; $('wishMsg').textContent = 'האיחול נשלח למסך הגדול! אפשר לשלוח עוד.'; });
   $('leaveBtn').addEventListener('click', () => { if (confirm('לצאת מהמשפחה הזו? אפשר יהיה לבחור משפחה אחרת מהרשימה.')) net.send({ t: 'leave' }); });
   $('editBtn').addEventListener('click', () => {
     const you = S && S.you; if (!you) return;
@@ -270,7 +272,8 @@
     onMsg(m) {
       if (m.t === 'hi' && m.token) localStorage.setItem(TOKEN_KEY, m.token);
       if (m.t === 'badToken' || m.t === 'kicked') { localStorage.removeItem(TOKEN_KEY); cardSeenStage = null; if (m.t === 'kicked') { S = Object.assign({}, S, { you: null }); render(); } }
-      if (m.t === 'err') { const e = $('joinErr'); e.classList.remove('hide'); e.textContent = { taken: 'הצבע או הדמות כבר נבחרו. בוחרים אחרים.', full: 'כל 9 המשפחות כבר הצטרפו.', invalid: 'חסר שם, צבע או דמות.', presetOnly: 'המשפחות הוגדרו מראש. בוחרים את המשפחה מהרשימה.', notClaimable: 'המשפחה הזאת עדיין מחוברת.' }[m.code] || 'שגיאה'; setTimeout(() => e.classList.add('hide'), 3500); }
+      if (m.t === 'err' && (m.code === 'wishLimit' || m.code === 'notNow')) { $('wishMsg').textContent = m.code === 'wishLimit' ? 'אפשר לשלוח עד 3 איחולים לכל משפחה.' : 'כבר אי אפשר לשלוח איחולים.'; }
+      else if (m.t === 'err') { const e = $('joinErr'); e.classList.remove('hide'); e.textContent = { taken: 'הצבע או הדמות כבר נבחרו. בוחרים אחרים.', full: 'כל 9 המשפחות כבר הצטרפו.', invalid: 'חסר שם, צבע או דמות.', presetOnly: 'המשפחות הוגדרו מראש. בוחרים את המשפחה מהרשימה.', notClaimable: 'המשפחה הזאת עדיין מחוברת.' }[m.code] || 'שגיאה'; setTimeout(() => e.classList.add('hide'), 3500); }
       if (m.t === 'reset') { cardSeenStage = null; lastLitShown = null; }
       if (m.t === 'gift') {
         const g = $('giftToast');

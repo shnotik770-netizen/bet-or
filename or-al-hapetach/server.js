@@ -86,6 +86,7 @@ function freshState() {
     families: seedFamilies(),
     lastLine: null,
     finishOrder: [],
+    wishes: [],
     seq: 0,
   };
 }
@@ -170,6 +171,7 @@ function baseState() {
     gameMs: gameMs(), serverNow: Date.now(),
     families: S.families.map((f) => pubFamily(f, rk)),
     lastLine: S.lastLine,
+    wishes: (S.wishes || []).map((w) => { const fm = S.families.find((x) => x.id === w.fid); return { id: w.id, text: w.text, by: fm ? fm.name : w.by, fid: w.fid }; }),
     awards: S.phase === 'finished' ? awards() : null,
     max: MAX_FAMILIES, preset: true,
   };
@@ -296,6 +298,15 @@ function onPlay(c, m) {
     else pushState(c);
   } else if (m.t === 'next') {
     if (me.awaiting) { me.awaiting = false; checkFinish(); broadcast(); }
+  } else if (m.t === 'wish') {
+    const text = nameOk(m.text, 90);
+    S.wishes = S.wishes || [];
+    if (!text || !(S.phase === 'lobby' || S.phase === 'intro')) return send(c, { t: 'err', code: 'notNow' });
+    if (S.wishes.filter((w) => w.fid === me.id).length >= 3) return send(c, { t: 'err', code: 'wishLimit' });
+    if (S.wishes.length >= 60) return send(c, { t: 'err', code: 'full' });
+    S.wishes.push({ id: rid(4), fid: me.id, by: me.name, text });
+    send(c, { t: 'ev', ev: { type: 'wishOk' } });
+    return broadcast();
   } else if (m.t === 'leave') {
     me.token = rid(12); me.connected = false; c.fid = null;
     send(c, { t: 'kicked' });
@@ -405,7 +416,11 @@ function onHost(c, m) {
         if (j >= 0 && j < S.families.length) { S.families[i] = S.families[j]; S.families[j] = f; }
       }
       break;
+    case 'delWish':
+      S.wishes = (S.wishes || []).filter((w) => w.id !== m.wid);
+      break;
     case 'newGame': {
+      S.wishes = [];
       clients.forEach((p) => { if (p.role === 'play') send(p, { t: 'reset' }); });
       S.families.forEach((x) => Object.assign(x, { lit: 0, stage: 1, awaiting: false, finishedMs: null, adjustMs: 0, hints: 0, skips: 0, times: [], stageStartMs: 0, stats: { drops: 0, flames: 0, sent: 0 }, vow: null }));
       Object.assign(S, { phase: 'lobby', introAt: null, accMs: 0, runSince: null, lastLine: null, finishOrder: [] });

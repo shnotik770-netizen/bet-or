@@ -17,6 +17,9 @@
     const w = $('warn');
     if (S.unverified && S.unverified.length) { w.classList.remove('hide'); w.textContent = `⚠ ${S.unverified.length} שורות מהשיחה טרם אומתו מול המקור (ראו CONTENT.md). לבדוק לפני האירוע.`; } else w.classList.add('hide');
 
+    const wl = $('wlist'); wl.innerHTML = ''; $('wcnt').textContent = (S.wishes || []).length;
+    (S.wishes || []).forEach((w) => { const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:8px;align-items:center;margin:6px 0'; const sp = document.createElement('span'); sp.style.flex = '1'; sp.textContent = `${w.by}: ${w.text}`; const x = document.createElement('button'); x.className = 'sm'; x.textContent = '✕'; x.onclick = () => act('delWish', { wid: w.id }); d.append(sp, x); wl.appendChild(d); });
+
     const c = $('ctrl'); c.innerHTML = '';
     const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; c.appendChild(b); return b; };
     if (S.phase === 'lobby') { btn('▶ הַפְעָלַת פְּתִיחָה', 'alt', () => act('intro')); btn('התחל מירוץ', '', () => act('start')).disabled = !S.families.length; }
