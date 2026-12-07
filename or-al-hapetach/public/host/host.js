@@ -20,6 +20,7 @@
     const wl = $('wlist'); wl.innerHTML = ''; $('wcnt').textContent = (S.wishes || []).length;
     (S.wishes || []).forEach((w) => { const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:8px;align-items:center;margin:6px 0'; const sp = document.createElement('span'); sp.style.flex = '1'; sp.textContent = `${w.by}: ${w.text}`; const x = document.createElement('button'); x.className = 'sm'; x.textContent = '✕'; x.onclick = () => act('delWish', { wid: w.id }); d.append(sp, x); wl.appendChild(d); });
 
+    $('defClear').classList.toggle('hide', !S.hasDefaultIcon); $('defMsg').textContent = S.hasDefaultIcon ? 'מוצגת לכל משפחה שאין לה תמונה משלה' : 'כרגע מוצג לוגו נוטיקים';
     const c = $('ctrl'); c.innerHTML = '';
     const alertBtn = document.createElement('button'); alertBtn.className = 'btn ' + (S.alert ? '' : 'alt'); alertBtn.style.background = '#d62828'; alertBtn.style.color = '#fff';
     alertBtn.textContent = S.alert ? '📣 ביטול ההתראה למשתתפים' : '📣 התראה למשתתפים';
@@ -66,6 +67,20 @@
   }
   setInterval(() => { if (S) $('clk').textContent = Net.fmt(clock.now()); }, 250);
 
+  $('defFile').onchange = async () => {
+    const file = $('defFile').files[0]; if (!file) return;
+    try {
+      const blob = await Cropper.crop(file);
+      if (blob === undefined) throw new Error('bad');
+      if (!blob) { $('defFile').value = ''; return; }
+      $('defMsg').textContent = 'מעלה…';
+      const r = await fetch('/api/icon?key=' + encodeURIComponent(KEY), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      if (!r.ok) throw new Error(r.status);
+      act('setDefaultIcon', { icon: (await r.json()).icon }); $('defMsg').textContent = '';
+    } catch (_) { $('defMsg').textContent = 'העלאת התמונה נכשלה'; }
+    $('defFile').value = '';
+  };
+  $('defClear').onclick = () => act('setDefaultIcon', { icon: null });
   $('setupNew').onclick = () => {
     const a = prompt('כמה משפחות משתתפות? (1 עד 10)', '9'); if (a === null) return;
     const n = Math.max(1, Math.min(10, parseInt(a, 10) || 0)); if (!n) return;

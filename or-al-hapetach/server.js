@@ -87,6 +87,7 @@ function freshState() {
     lastLine: null,
     finishOrder: [],
     clan: '',
+    defaultIcon: null,
     alertText: 'ביקשו להזכיר לשמור על הילדים שלא יופיעו למטה',
     wishes: [],
     seq: 0,
@@ -141,7 +142,7 @@ function ranks() {
 }
 function pubFamily(f, rk) {
   return {
-    id: f.id, name: f.name, nick: f.nick || '', icon: f.icon ? '/families/' + f.icon : null, color: f.color, char: f.char,
+    id: f.id, name: f.name, nick: f.nick || '', icon: f.icon ? '/families/' + f.icon : null, defIcon: !f.icon && S.defaultIcon ? '/families/' + S.defaultIcon : null, color: f.color, char: f.char,
     connected: !!f.connected, lit: f.lit, stage: f.stage,
     awaiting: !!f.awaiting, finished: f.finishedMs != null,
     finalMs: finalMs(f), rank: rk[f.id] || null,
@@ -186,6 +187,7 @@ function stateFor(client) {
     st.unverified = unverified();
     st.playUrl = BASE_URL + '/play';
     st.alertText = S.alertText || '';
+    st.hasDefaultIcon = !!S.defaultIcon;
   }
   if (client.role === 'play') {
     const f = client.fid && S.families.find((x) => x.id === client.fid);
@@ -441,12 +443,15 @@ function onHost(c, m) {
       if (!names.length) return send(c, { t: 'err', code: 'invalid' });
       clients.forEach((p) => { if (p.role === 'play') { send(p, { t: 'kicked' }); p.fid = null; } });
       const key = S.hostKey;
-      const prevAlert = S.alertText;
+      const prevAlert = S.alertText, prevDef = S.defaultIcon;
       S = freshState(); S.hostKey = key; S.families = [];
-      S.clan = nameOk(m.clan, 30); S.alertText = nameOk(m.alertText, 200) || prevAlert;
+      S.defaultIcon = prevDef; S.clan = nameOk(m.clan, 30); S.alertText = nameOk(m.alertText, 200) || prevAlert;
       names.forEach((name, i) => S.families.push(newFamily({ name, color: i % 10, char: i % 9, preset: true })));
       break;
     }
+    case 'setDefaultIcon':
+      S.defaultIcon = m.icon === null ? null : iconOk(m.icon);
+      break;
     case 'delWish':
       S.wishes = (S.wishes || []).filter((w) => w.id !== m.wid);
       break;

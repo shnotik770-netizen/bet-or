@@ -91,7 +91,7 @@
       const f = st.families[i];
       if (!f) { slot.className = 'slot'; slot.innerHTML = st.families.length ? '' : 'מְחַכִּים לְמִשְׁפָּחָה…'; slot.style.visibility = st.families.length ? 'hidden' : ''; slot.dataset.id = ''; return; }
       slot.style.visibility = '';
-      const key = [f.name, f.nick, f.connected, f.icon].join('|');
+      const key = [f.name, f.nick, f.connected, f.icon, f.defIcon].join('|');
       if (slot.dataset.id === f.id && slot.dataset.n === key) return;
       slot.dataset.id = f.id; slot.dataset.n = key;
       slot.className = 'slot full'; slot.style.setProperty('--c', Art.COLORS[f.color].hex);
@@ -114,6 +114,7 @@
         c.innerHTML = `<div class="fh"><div class="av">${Art.avatar(f)}</div><div class="nm"></div><div class="nick"></div><div class="meta"></div><div class="badge hide"></div></div>${Art.menorahSVG(f.color)}`;
         grid.appendChild(c); cells[f.id] = c;
       }
+      const ak = (f.icon || '') + '|' + (f.defIcon || ''); if (c.dataset.ak !== ak) { c.dataset.ak = ak; c.querySelector('.av').innerHTML = Art.avatar(f); }
       const nmEl = c.querySelector('.nm'); nmEl.textContent = f.name; nmEl.classList.toggle('long', f.name.length > 8);
       const nk = c.querySelector('.nick'); nk.textContent = f.nick || ''; nk.classList.toggle('hide', !f.nick);
       const meta = c.querySelector('.meta');

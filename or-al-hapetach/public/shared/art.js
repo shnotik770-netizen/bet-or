@@ -111,9 +111,10 @@
   /** אווטר של משפחה: אייקון מותאם אישית אם הוגדר, אחרת דמות מובנית */
   function avatar(f, size) {
     const c = COLORS[f.color] ? COLORS[f.color].hex : '#888';
-    if (f.icon) {
+    const src = f.icon || f.defIcon;
+    if (src) {
       const st = size ? `width:${size}px;height:${size}px;` : '';
-      return `<div class="imgav" style="--c:${c};${st}"><img src="${f.icon}" alt="" draggable="false"></div>`;
+      return `<div class="imgav" style="--c:${c};${st}"><img src="${src}" alt="" draggable="false"></div>`;
     }
     return logoSVG('#ffd36b', size);
   }
