@@ -251,6 +251,7 @@
     if (ph === 'lobby') { renderLobby(st); startWelcome(); } else stopWelcome();
     if (ph === 'running' || ph === 'paused') { renderBoard(st); renderTicker(st); }
     if (ph === 'finished') renderFinale(st);
+    $('alertBar').classList.toggle('hide', !st.alert); if (st.alert) $('alertTxt').textContent = st.alert.text;
     // אווירת חושך: כשאף נר לא דלוק המסך חשוך, והחושך נעלם ככל שיותר נרות נדלקים
     const avg = st.families.length ? st.families.reduce((a, f) => a + f.lit, 0) / (st.families.length * 8) : 0;
     $('dark').style.opacity = (ph === 'running' || ph === 'paused') ? String(Math.max(0, 0.78 * (1 - Math.min(1, avg * 1.6)))) : '0';

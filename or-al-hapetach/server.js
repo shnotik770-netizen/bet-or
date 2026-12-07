@@ -171,6 +171,7 @@ function baseState() {
     gameMs: gameMs(), serverNow: Date.now(),
     families: S.families.map((f) => pubFamily(f, rk)),
     lastLine: S.lastLine,
+    alert: S.alert || null,
     wishes: (S.wishes || []).map((w) => { const fm = S.families.find((x) => x.id === w.fid); return { id: w.id, text: w.text, by: fm ? fm.name : w.by, fid: w.fid }; }),
     awards: S.phase === 'finished' ? awards() : null,
     max: MAX_FAMILIES, preset: true,
@@ -187,7 +188,7 @@ function stateFor(client) {
     const you = f ? st.families.find((x) => x.id === f.id) : null;
     const line = you && you.awaiting ? lineFor(you.lit) : null;
     return {
-      phase: st.phase, introAt: st.introAt, gameMs: st.gameMs, serverNow: st.serverNow, max: MAX_FAMILIES, preset: true,
+      phase: st.phase, introAt: st.introAt, gameMs: st.gameMs, serverNow: st.serverNow, max: MAX_FAMILIES, preset: true, alert: S.alert || null,
       you, youLine: line ? Object.assign({}, line, { n: you.lit }) : null,
       took: { chars: S.families.map((x) => x.char), colors: S.families.map((x) => x.color) },
       claimable: f ? [] : S.families.filter(claimOpen).map((x) => ({ id: x.id, name: x.name, nick: x.nick || '', icon: x.icon ? '/families/' + x.icon : null, color: x.color, char: x.char })),
@@ -419,6 +420,12 @@ function onHost(c, m) {
         const i = S.families.indexOf(f), j = i + (m.dir === 'up' ? -1 : 1);
         if (j >= 0 && j < S.families.length) { S.families[i] = S.families[j]; S.families[j] = f; }
       }
+      break;
+    case 'alert':
+      S.alert = { id: rid(4), text: nameOk(m.text, 200) || 'ביקשו להזכיר לשמור על הילדים שלא יופיעו למטה' };
+      break;
+    case 'alertOff':
+      S.alert = null;
       break;
     case 'delWish':
       S.wishes = (S.wishes || []).filter((w) => w.id !== m.wid);

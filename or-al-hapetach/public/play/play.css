@@ -108,3 +108,4 @@ html { font-size: 17px; }
 .photoNote { background: #ffb21e; color: #2a1a00; font-weight: 800; padding: 12px 14px; border-radius: 14px; margin: 10px 0; text-align: center; animation: pnPulse 1.6s ease-in-out infinite; }
 @keyframes pnPulse { 50% { transform: scale(1.03); } }
 .wishBox { width: 100%; margin: 10px 0; text-align: right; } .wishBox textarea { width: 100%; box-sizing: border-box; border-radius: 12px; border: 0; padding: 10px; font: inherit; font-size: 1.1rem; margin: 6px 0; resize: none; }
+.alertOv { background: #7a0a0af2 !important; z-index: 200 !important; } .alertCard { display: flex; flex-direction: column; gap: 18px; align-items: center; max-width: 520px; } .alertIc { font-size: 4.5rem; } #alertTxt { font-size: 2rem; line-height: 1.35; color: #fff; }

@@ -108,7 +108,16 @@
     for (let i = 1; i <= 8; i++) { const d = document.createElement('i'); if (i <= you.lit) d.className = 'on'; else if (i === you.stage) d.className = 'cur'; $('dots').appendChild(d); }
   }
 
+  function paintAlert() {
+    const a = S && S.alert, seen = localStorage.getItem('oah_alert_seen');
+    const show = !!(a && a.id !== seen);
+    if (show) $('alertTxt').textContent = a.text;
+    if (show && $('alertOv').classList.contains('hide')) { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (_) {} }
+    $('alertOv').classList.toggle('hide', !show);
+  }
+  $('alertOk').addEventListener('click', () => { if (S && S.alert) localStorage.setItem('oah_alert_seen', S.alert.id); paintAlert(); });
   function render() {
+    paintAlert();
     if (!S || !content) return;
     const you = S.you;
     document.body.dataset.phase = S.phase;

@@ -21,6 +21,7 @@
     (S.wishes || []).forEach((w) => { const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:8px;align-items:center;margin:6px 0'; const sp = document.createElement('span'); sp.style.flex = '1'; sp.textContent = `${w.by}: ${w.text}`; const x = document.createElement('button'); x.className = 'sm'; x.textContent = '✕'; x.onclick = () => act('delWish', { wid: w.id }); d.append(sp, x); wl.appendChild(d); });
 
     const c = $('ctrl'); c.innerHTML = '';
+    const alertBtn = document.createElement('button'); alertBtn.className = 'btn ' + (S.alert ? '' : 'alt'); alertBtn.style.background = '#d62828'; alertBtn.style.color = '#fff'; alertBtn.textContent = S.alert ? '🚨 ביטול ההתראה האדומה' : '🚨 התראה אדומה להורים'; alertBtn.onclick = () => { if (S.alert) act('alertOff'); else act('alert'); }; $('alertSlot').replaceChildren(alertBtn);
     const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; c.appendChild(b); return b; };
     if (S.phase === 'lobby') { btn('▶ הַפְעָלַת פְּתִיחָה', 'alt', () => act('intro')); btn('התחל מירוץ', '', () => act('start')).disabled = !S.families.length; }
     if (S.phase === 'intro') btn('🏁 התחל מירוץ', '', () => act('start')).disabled = !S.families.length;

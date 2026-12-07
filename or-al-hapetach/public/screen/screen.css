@@ -101,3 +101,4 @@ section { flex: 1; min-height: 0; position: relative; }
 .grid.g10 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
 #board { flex: 1; min-height: 0; }
 .grid.g10 .fh { width: 40%; gap: .15rem; } .grid.g10 .fh .av { width: 3.4rem; height: 3.4rem; } .grid.g10 .fh .nm { font-size: 1.5rem; } .grid.g10 .fh .nm.long { font-size: 1.2rem; } .grid.g10 .fh .nick { font-size: 1rem; } .grid.g10 .fh .meta { font-size: 1.1rem; } .grid.g10 .fam { gap: .3rem; padding-inline: .6rem; }
+.alertBar { position: fixed; top: 0; inset-inline: 0; z-index: 80; background: #d62828; color: #fff; font-size: 3rem; font-weight: 900; text-align: center; padding: .8rem 2rem; box-shadow: 0 .5rem 2rem #000a; animation: alertPulse 1.2s ease-in-out infinite; } @keyframes alertPulse { 50% { background: #a31515; } }
