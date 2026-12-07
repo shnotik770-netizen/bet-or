@@ -116,8 +116,12 @@
     $('alertOv').classList.toggle('hide', !show);
   }
   $('alertOk').addEventListener('click', () => { if (S && S.alert) localStorage.setItem('oah_alert_seen', S.alert.id); paintAlert(); });
+  $('wishFab').addEventListener('click', () => { $('wishMsg2').textContent = ''; $('wishOv').classList.remove('hide'); });
+  $('wishClose2').addEventListener('click', () => $('wishOv').classList.add('hide'));
+  $('wishSend2').addEventListener('click', () => { const t = $('wishIn2').value.trim(); if (!t) return; net.send({ t: 'wish', text: t }); $('wishIn2').value = ''; $('wishMsg2').textContent = 'האיחול נשלח למסך הגדול!'; setTimeout(() => $('wishOv').classList.add('hide'), 900); });
   function render() {
     paintAlert();
+    $('wishFab').classList.toggle('hide', !(S && S.you && (S.phase === 'running' || S.phase === 'paused')));
     if (!S || !content) return;
     const you = S.you;
     document.body.dataset.phase = S.phase;
@@ -281,7 +285,7 @@
     onMsg(m) {
       if (m.t === 'hi' && m.token) localStorage.setItem(TOKEN_KEY, m.token);
       if (m.t === 'badToken' || m.t === 'kicked') { localStorage.removeItem(TOKEN_KEY); cardSeenStage = null; if (m.t === 'kicked') { S = Object.assign({}, S, { you: null }); render(); } }
-      if (m.t === 'err' && (m.code === 'wishLimit' || m.code === 'notNow')) { $('wishMsg').textContent = m.code === 'wishLimit' ? 'אפשר לשלוח עד 3 איחולים לכל משפחה.' : 'כבר אי אפשר לשלוח איחולים.'; }
+      if (m.t === 'err' && (m.code === 'wishLimit' || m.code === 'notNow')) { $('wishMsg').textContent = m.code === 'wishLimit' ? 'אפשר לשלוח עד 6 איחולים לכל משפחה.' : 'כבר אי אפשר לשלוח איחולים.'; $('wishMsg2').textContent = $('wishMsg').textContent; }
       else if (m.t === 'err') { const e = $('joinErr'); e.classList.remove('hide'); e.textContent = { taken: 'הצבע או הדמות כבר נבחרו. בוחרים אחרים.', full: 'כל 10 המשפחות כבר הצטרפו.', invalid: 'חסר שם, צבע או דמות.', presetOnly: 'המשפחות הוגדרו מראש. בוחרים את המשפחה מהרשימה.', notClaimable: 'המשפחה הזאת עדיין מחוברת.' }[m.code] || 'שגיאה'; setTimeout(() => e.classList.add('hide'), 3500); }
       if (m.t === 'reset') { cardSeenStage = null; lastLitShown = null; }
       if (m.t === 'gift') {

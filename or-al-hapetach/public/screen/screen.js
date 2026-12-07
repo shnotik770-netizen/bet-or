@@ -44,6 +44,7 @@
 
   /* ---------- לובי ---------- */
   const WELCOME = ['חַג חֲנֻכָּה שָׂמֵחַ!', 'יְחִי הַמֶּלֶךְ הַמָּשִׁיחַ!', 'בְּרוּכִים הַבָּאִים!', 'מְעַט אוֹר דּוֹחֶה הַרְבֵּה מִן הַחֹשֶׁךְ', 'שְׂמֵחִים יַחַד, מִשְׁפָּחוֹת מְאִירוֹת', 'עוֹד נֵר, עוֹד אוֹר, עוֹד שִׂמְחָה', 'הַנֵּרוֹת הַלָּלוּ קֹדֶשׁ הֵם', 'חַג אוֹרִים שָׂמֵחַ לְכֻלָּם!'];
+  let wishKey = '';
   let wIdx = -1, wTimer = null, wishIdx = 0;
   function startWelcome() {
     if (wTimer) return;
@@ -54,7 +55,7 @@
     }
     const tick = () => {
       const t = $('wText'); t.classList.remove('in');
-      const ws = (S && S.wishes) || [];
+      const ws = ((S && S.wishes) || []).slice().reverse(); // החדשים ראשונים
       wIdx++;
       // אחרי כל משפט קבוע בא איחול של משפחה (אם יש). כל איחול מוצג 25 שניות
       const useWish = ws.length && wIdx % 2 === 1;
@@ -251,6 +252,18 @@
     if (ph === 'lobby') { renderLobby(st); startWelcome(); } else stopWelcome();
     if (ph === 'running' || ph === 'paused') { renderBoard(st); renderTicker(st); }
     if (ph === 'finished') renderFinale(st);
+    // איחולים רצים בתחתית המסך בזמן המשחק
+    const ws = (st.wishes || []).slice().reverse(), showRun = ws.length && (ph === 'running' || ph === 'paused');
+    $('wishRun').classList.toggle('hide', !showRun); document.body.classList.toggle('hasWishes', !!showRun);
+    if (showRun) {
+      const key = ws.map((w) => w.id).join(',');
+      if (wishKey !== key) {
+        wishKey = key;
+        const txt = ws.map((w) => `✨ ${w.text} · ${w.by}`).join('      ');
+        $('wishTrack').textContent = txt + '      ' + txt;
+        $('wishTrack').style.animationDuration = Math.max(30, Math.round(txt.length * 0.55)) + 's';
+      }
+    }
     $('alertBar').classList.toggle('hide', !st.alert); if (st.alert) $('alertTxt').textContent = st.alert.text;
     // אווירת חושך: כשאף נר לא דלוק המסך חשוך, והחושך נעלם ככל שיותר נרות נדלקים
     const avg = st.families.length ? st.families.reduce((a, f) => a + f.lit, 0) / (st.families.length * 8) : 0;

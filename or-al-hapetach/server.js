@@ -304,9 +304,9 @@ function onPlay(c, m) {
   } else if (m.t === 'wish') {
     const text = nameOk(m.text, 90);
     S.wishes = S.wishes || [];
-    if (!text || !(S.phase === 'lobby' || S.phase === 'intro')) return send(c, { t: 'err', code: 'notNow' });
-    if (S.wishes.filter((w) => w.fid === me.id).length >= 3) return send(c, { t: 'err', code: 'wishLimit' });
-    if (S.wishes.length >= 60) return send(c, { t: 'err', code: 'full' });
+    if (!text || S.phase === 'finished') return send(c, { t: 'err', code: 'notNow' });
+    if (S.wishes.filter((w) => w.fid === me.id).length >= 6) return send(c, { t: 'err', code: 'wishLimit' });
+    if (S.wishes.length >= 100) return send(c, { t: 'err', code: 'full' });
     S.wishes.push({ id: rid(4), fid: me.id, by: me.name, text });
     send(c, { t: 'ev', ev: { type: 'wishOk' } });
     return broadcast();
