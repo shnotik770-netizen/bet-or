@@ -3,7 +3,7 @@
   const COLORS = [
     { name: 'אדום', hex: '#e5533d' }, { name: 'כתום', hex: '#f08a24' }, { name: 'צהוב', hex: '#f2c230' },
     { name: 'ירוק', hex: '#5fb84d' }, { name: 'טורקיז', hex: '#2fa8a0' }, { name: 'כחול', hex: '#3b82d6' },
-    { name: 'סגול', hex: '#8a63d8' }, { name: 'ורוד', hex: '#e0569f' }, { name: 'חום', hex: '#a2744c' },
+    { name: 'סגול', hex: '#8a63d8' }, { name: 'ורוד', hex: '#e0569f' }, { name: 'חום', hex: '#a2744c' }, { name: 'ליים', hex: '#a3c93a' },
   ];
   const CHAR_NAMES = ['דוב', 'אריה', 'ארנב', 'חתול', 'ינשוף', 'פיל', 'שועל', 'כבשה', 'צב'];
   const D = '#3a2a2a';

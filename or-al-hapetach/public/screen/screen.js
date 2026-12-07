@@ -72,7 +72,7 @@
   function stopWelcome() { if (wTimer) { clearTimeout(wTimer); wTimer = null; } }
   function renderLobby(st) {
     const el = $('slots');
-    if (!el.children.length) for (let i = 0; i < 9; i++) el.insertAdjacentHTML('beforeend', '<div class="slot"></div>');
+    if (!el.children.length) for (let i = 0; i < 10; i++) el.insertAdjacentHTML('beforeend', '<div class="slot"></div>');
     [...el.children].forEach((slot, i) => {
       const f = st.families[i];
       if (!f) { slot.className = 'slot'; slot.innerHTML = 'מְחַכִּים לְמִשְׁפָּחָה…'; slot.dataset.id = ''; return; }
@@ -90,7 +90,7 @@
   const cells = {};
   const crownSVG = '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 18 L2 7 L8 12 L12 5 L16 12 L22 7 L21 18z" fill="#d89a1c" stroke="#7a4f00" stroke-width="1"/></svg>';
   function renderBoard(st) {
-    const grid = $('grid');
+    const grid = $('grid'); grid.classList.toggle('g10', st.families.length > 9);
     st.families.forEach((f) => {
       let c = cells[f.id];
       if (!c) {
@@ -123,7 +123,7 @@
     });
     // סדר תצוגה קבוע לפי הצטרפות; התאמת רשת לפי מספר המשפחות
     const n = st.families.length;
-    grid.style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(n / 3))}, minmax(0, 1fr))`;
+    grid.style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(n / (n > 9 ? 4 : 3)))}, minmax(0, 1fr))`;
   }
   function renderTicker(st) {
     const t = $('ticker');

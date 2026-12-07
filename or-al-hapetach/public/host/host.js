@@ -85,7 +85,7 @@
   }
   function openForm(f) {
     editing = f || null;
-    pickedColor = f ? f.color : (S.families.length % 9); pickedChar = f ? f.char : (S.families.length % 9);
+    pickedColor = f ? f.color : (S.families.length % Art.COLORS.length); pickedChar = f ? f.char : (S.families.length % 9);
     pickedIcon = f && f.icon ? f.icon.replace('/families/', '') : null;
     $('fTitle').textContent = f ? 'עריכת משפחה' : 'משפחה חדשה';
     $('fName').value = f ? f.name : ''; $('fNick').value = f ? f.nick : '';
@@ -119,7 +119,7 @@
   net = Net.connect({
     role: 'host', key: KEY,
     onState(s) { S = s; clock.set(s); render(); },
-    onMsg(m) { if (m.t === 'err') { if (m.code === 'badkey') { localStorage.removeItem('oah_host_key'); return askCode('הקוד שגוי. נסו שוב.'); } toast({ nofamilies: 'אין משפחות', full: 'כבר יש 9 משפחות', notNow: 'אפשר להוסיף משפחה רק לפני תחילת המשחק', invalid: 'חסר שם' }[m.code] || 'שגיאה'); } },
+    onMsg(m) { if (m.t === 'err') { if (m.code === 'badkey') { localStorage.removeItem('oah_host_key'); return askCode('הקוד שגוי. נסו שוב.'); } toast({ nofamilies: 'אין משפחות', full: 'כבר יש 10 משפחות', notNow: 'אפשר להוסיף משפחה רק לפני תחילת המשחק', invalid: 'חסר שם' }[m.code] || 'שגיאה'); } },
     onStatus(on) { $('conn').classList.toggle('hide', on || !$('login').classList.contains('hide')); },
   });
   window.__host = { get state() { return S; } };

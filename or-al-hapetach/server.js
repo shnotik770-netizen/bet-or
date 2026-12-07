@@ -18,7 +18,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const CONTENT = JSON.parse(fs.readFileSync(path.join(__dirname, 'content', 'content.json'), 'utf8'));
 const TOTAL_STAGES = 8;
-const MAX_FAMILIES = 9;
+const MAX_FAMILIES = 10;
 const INTRO_MS = 30000;
 
 /* ---------- כתובת מקומית ---------- */
@@ -395,8 +395,8 @@ function onHost(c, m) {
       const name = nameOk(m.name, 22);
       if (!name) return send(c, { t: 'err', code: 'invalid' });
       const used = (k) => S.families.map((x) => x[k]);
-      const free = (k) => { for (let i = 0; i < 9; i++) if (!used(k).includes(i)) return i; return 0; };
-      const color = Number.isInteger(m.color) && m.color >= 0 && m.color < 9 ? m.color : free('color');
+      const free = (k) => { for (let i = 0; i < (k === 'color' ? 10 : 9); i++) if (!used(k).includes(i)) return i; return 0; };
+      const color = Number.isInteger(m.color) && m.color >= 0 && m.color < 10 ? m.color : free('color');
       const ch = Number.isInteger(m.char) && m.char >= 0 && m.char < 9 ? m.char : free('char');
       S.families.push(newFamily({ name, nick: nameOk(m.nick || '', 24), color, char: ch, icon: iconOk(m.icon), preset: true }));
       break;
@@ -405,7 +405,7 @@ function onHost(c, m) {
       if (f) {
         const n = nameOk(m.name, 22); if (n) f.name = n;
         if (typeof m.nick === 'string') f.nick = nameOk(m.nick, 24);
-        if (Number.isInteger(m.color) && m.color >= 0 && m.color < 9) f.color = m.color;
+        if (Number.isInteger(m.color) && m.color >= 0 && m.color < 10) f.color = m.color;
         if (Number.isInteger(m.char) && m.char >= 0 && m.char < 9) f.char = m.char;
         if (m.icon === null) f.icon = null; else if (m.icon !== undefined) f.icon = iconOk(m.icon);
       }

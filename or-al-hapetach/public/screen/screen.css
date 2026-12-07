@@ -90,10 +90,14 @@ section { flex: 1; min-height: 0; position: relative; }
 .wMenorah { width: 22rem; flex: none; filter: drop-shadow(0 0 2rem #ffb21e88); } .wMenorah svg { width: 100%; height: auto; display: block; }
 .wText { flex: 1; min-width: 0; font-size: 5.4rem; font-weight: 800; line-height: 1.15; color: var(--gold); text-shadow: 0 0 2rem #f7c64b77; text-align: center; opacity: 0; transform: translateY(1.2rem) scale(.96); transition: opacity .6s, transform .6s; padding-inline: 1rem; }
 .wText.in { opacity: 1; transform: none; }
-.pre .slots { flex: none; height: 11rem; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-template-rows: 1fr; gap: .6rem; }
+.pre .slots { flex: none; height: 11rem; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: 1fr; gap: .5rem; }
 .pre .slot { font-size: 1rem; border-radius: 1rem; text-align: center; padding: .2rem; }
 .pre .slot .av { width: 4.2rem; height: 4.2rem; } .pre .slot .nm { font-size: 1.1rem; } .pre .slot .nick { display: none; }
 .pre #phaseLabel, .pre .brand h1, .pre #clock, .pre #srcBar { visibility: hidden; }
 .wText .wBy { font-size: 2rem; color: #fff3d8; margin-top: 1.2rem; font-weight: 700; text-shadow: none; } .wText.isWish #wMain { color: #fff3d8; text-shadow: 0 0 1.5rem #f7c64b88; }
 .pre .qrpanel { width: 15rem; padding: .8rem; border-radius: 1.2rem; gap: .3rem; } .pre .qrbox { width: 12rem; height: 12rem; padding: .3rem; border-radius: .6rem; } .pre .qrtext { font-size: 1.3rem; text-align: center; } .pre .qrurl { font-size: .8rem; word-break: break-all; text-align: center; }
 .pre .qrpanel { align-self: flex-start; }
+.slots { grid-template-rows: repeat(4, minmax(0, 1fr)); }
+.grid.g10 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
+#board { flex: 1; min-height: 0; }
+.grid.g10 .fh { width: 40%; gap: .15rem; } .grid.g10 .fh .av { width: 3.4rem; height: 3.4rem; } .grid.g10 .fh .nm { font-size: 1.5rem; } .grid.g10 .fh .nm.long { font-size: 1.2rem; } .grid.g10 .fh .nick { font-size: 1rem; } .grid.g10 .fh .meta { font-size: 1.1rem; } .grid.g10 .fam { gap: .3rem; padding-inline: .6rem; }
