@@ -95,3 +95,5 @@ section { flex: 1; min-height: 0; position: relative; }
 .pre .slot .av { width: 4.2rem; height: 4.2rem; } .pre .slot .nm { font-size: 1.1rem; } .pre .slot .nick { display: none; }
 .pre #phaseLabel, .pre .brand h1, .pre #clock, .pre #srcBar { visibility: hidden; }
 .wText .wBy { font-size: 2rem; color: #fff3d8; margin-top: 1.2rem; font-weight: 700; text-shadow: none; } .wText.isWish #wMain { color: #fff3d8; text-shadow: 0 0 1.5rem #f7c64b88; }
+.pre .qrpanel { width: 15rem; padding: .8rem; border-radius: 1.2rem; gap: .3rem; } .pre .qrbox { width: 12rem; height: 12rem; padding: .3rem; border-radius: .6rem; } .pre .qrtext { font-size: 1.3rem; text-align: center; } .pre .qrurl { font-size: .8rem; word-break: break-all; text-align: center; }
+.pre .qrpanel { align-self: flex-start; }

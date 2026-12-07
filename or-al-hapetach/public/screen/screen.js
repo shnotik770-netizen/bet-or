@@ -54,20 +54,22 @@
     }
     const tick = () => {
       const t = $('wText'); t.classList.remove('in');
+      const ws = (S && S.wishes) || [];
+      wIdx++;
+      // אחרי כל משפט קבוע בא איחול של משפחה (אם יש). כל איחול מוצג 25 שניות
+      const useWish = ws.length && wIdx % 2 === 1;
       setTimeout(() => {
-        const ws = (S && S.wishes) || [];
-        wIdx++;
-        // אחרי כל משפט קבוע בא איחול של משפחה (אם יש)
-        const useWish = ws.length && wIdx % 2 === 1;
         const main = $('wMain'), by = $('wBy');
         if (useWish) { const w = ws[wishIdx++ % ws.length]; main.textContent = w.text; by.textContent = 'איחול מ' + w.by; t.classList.add('isWish'); main.style.fontSize = w.text.length > 55 ? '2.6rem' : w.text.length > 32 ? '3.1rem' : w.text.length > 18 ? '3.8rem' : '4.6rem'; }
         else { main.textContent = WELCOME[(wIdx >> (ws.length ? 1 : 0)) % WELCOME.length]; by.textContent = ''; t.classList.remove('isWish'); main.style.fontSize = ''; }
         t.classList.add('in');
       }, 600);
+      return useWish ? 25000 : 5200;
     };
-    tick(); wTimer = setInterval(tick, 5200);
+    const loop = () => { const d = tick(); wTimer = setTimeout(loop, d); };
+    loop();
   }
-  function stopWelcome() { if (wTimer) { clearInterval(wTimer); wTimer = null; } }
+  function stopWelcome() { if (wTimer) { clearTimeout(wTimer); wTimer = null; } }
   function renderLobby(st) {
     const el = $('slots');
     if (!el.children.length) for (let i = 0; i < 9; i++) el.insertAdjacentHTML('beforeend', '<div class="slot"></div>');
