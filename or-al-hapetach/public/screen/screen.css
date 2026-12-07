@@ -83,3 +83,14 @@ section { flex: 1; min-height: 0; position: relative; }
 .fMap li.src { list-style: none; opacity: .7; font-size: .95rem; margin-top: 4px; }
 
 .dark { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0; transition: opacity 2.5s; background: radial-gradient(ellipse at 50% 55%, #00000033 0%, #000000f0 100%); }
+
+/* ---- מסך פתיחה מתחלף (לפני שהמשחק מתחיל: בלי שום אזכור שלו) ---- */
+.lobbyMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1.2rem; }
+.welcome { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 3rem; border-radius: 2rem; background: radial-gradient(ellipse at 50% 100%, #ffb21e33, transparent 70%), linear-gradient(160deg, #ffffff10, #ffffff04); }
+.wMenorah { width: 22rem; flex: none; filter: drop-shadow(0 0 2rem #ffb21e88); } .wMenorah svg { width: 100%; height: auto; display: block; }
+.wText { flex: 1; min-width: 0; font-size: 5.4rem; font-weight: 800; line-height: 1.15; color: var(--gold); text-shadow: 0 0 2rem #f7c64b77; text-align: center; opacity: 0; transform: translateY(1.2rem) scale(.96); transition: opacity .6s, transform .6s; padding-inline: 1rem; }
+.wText.in { opacity: 1; transform: none; }
+.pre .slots { flex: none; height: 11rem; grid-template-columns: repeat(9, minmax(0, 1fr)); grid-template-rows: 1fr; gap: .6rem; }
+.pre .slot { font-size: 1rem; border-radius: 1rem; text-align: center; padding: .2rem; }
+.pre .slot .av { width: 4.2rem; height: 4.2rem; } .pre .slot .nm { font-size: 1.1rem; } .pre .slot .nick { display: none; }
+.pre #phaseLabel, .pre .brand h1, .pre #clock, .pre #srcBar { visibility: hidden; }

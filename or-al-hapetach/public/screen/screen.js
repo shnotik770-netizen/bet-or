@@ -43,6 +43,19 @@
   $('hostQrOv').addEventListener('click', () => $('hostQrOv').classList.add('hide'));
 
   /* ---------- לובי ---------- */
+  const WELCOME = ['חַג חֲנֻכָּה שָׂמֵחַ!', 'יְחִי הַמֶּלֶךְ הַמָּשִׁיחַ!', 'בְּרוּכִים הַבָּאִים!', 'מְעַט אוֹר דּוֹחֶה הַרְבֵּה מִן הַחֹשֶׁךְ', 'שְׂמֵחִים יַחַד, מִשְׁפָּחוֹת מְאִירוֹת', 'עוֹד נֵר, עוֹד אוֹר, עוֹד שִׂמְחָה', 'הַנֵּרוֹת הַלָּלוּ קֹדֶשׁ הֵם', 'חַג אוֹרִים שָׂמֵחַ לְכֻלָּם!'];
+  let wIdx = -1, wTimer = null;
+  function startWelcome() {
+    if (wTimer) return;
+    const m = $('wMenorah');
+    if (!m.firstChild) {
+      m.innerHTML = Art.menorahSVG(0);
+      [0, 1, 2, 3, 4].forEach((k) => m.querySelector(`[data-c="${k}"] .lit-wrap`).classList.remove('off'));
+    }
+    const tick = () => { const t = $('wText'); t.classList.remove('in'); setTimeout(() => { wIdx = (wIdx + 1) % WELCOME.length; t.textContent = WELCOME[wIdx]; t.classList.add('in'); }, 600); };
+    tick(); wTimer = setInterval(tick, 5200);
+  }
+  function stopWelcome() { if (wTimer) { clearInterval(wTimer); wTimer = null; } }
   function renderLobby(st) {
     const el = $('slots');
     if (!el.children.length) for (let i = 0; i < 9; i++) el.insertAdjacentHTML('beforeend', '<div class="slot"></div>');
@@ -220,7 +233,8 @@
     $('board').classList.toggle('hide', !(ph === 'running' || ph === 'paused'));
     $('finale').classList.toggle('hide', ph !== 'finished');
     $('pauseOv').classList.toggle('hide', ph !== 'paused');
-    if (ph === 'lobby') renderLobby(st);
+    document.body.classList.toggle('pre', ph === 'lobby');
+    if (ph === 'lobby') { renderLobby(st); startWelcome(); } else stopWelcome();
     if (ph === 'running' || ph === 'paused') { renderBoard(st); renderTicker(st); }
     if (ph === 'finished') renderFinale(st);
     // אווירת חושך: כשאף נר לא דלוק המסך חשוך, והחושך נעלם ככל שיותר נרות נדלקים
