@@ -190,7 +190,7 @@ function stateFor(client) {
       phase: st.phase, introAt: st.introAt, gameMs: st.gameMs, serverNow: st.serverNow, max: MAX_FAMILIES, preset: true,
       you, youLine: line ? Object.assign({}, line, { n: you.lit }) : null,
       took: { chars: S.families.map((x) => x.char), colors: S.families.map((x) => x.color) },
-      claimable: f ? [] : S.families.filter((x) => !x.connected).map((x) => ({ id: x.id, name: x.name, nick: x.nick || '', icon: x.icon ? '/families/' + x.icon : null, color: x.color, char: x.char })),
+      claimable: f ? [] : S.families.filter(claimOpen).map((x) => ({ id: x.id, name: x.name, nick: x.nick || '', icon: x.icon ? '/families/' + x.icon : null, color: x.color, char: x.char })),
       others: you ? S.families.filter((x) => x.id !== you.id).map((x) => ({ id: x.id, name: x.name, nick: x.nick || '', icon: x.icon ? '/families/' + x.icon : null, color: x.color, char: x.char, lit: x.lit, stage: x.stage, finished: x.finishedMs != null })) : [],
       rankInfo: you ? { rank: you.rank, total: S.families.filter((x) => x.finishedMs != null).length } : null,
     };
@@ -210,6 +210,8 @@ function broadcast() { S.seq++; for (const c of clients) if (c.ready) pushState(
 function emit(ev, onlyRoles) {
   for (const c of clients) if (c.ready && (!onlyRoles || onlyRoles.includes(c.role))) send(c, { t: 'ev', ev });
 }
+// משפחה פתוחה לבחירה: לא מחוברת, או (לפני תחילת המשחק) עם פחות מ-2 טלפונים
+function claimOpen(x) { return !x.connected || ((S.phase === 'lobby' || S.phase === 'intro') && familyClients(x.id).length < 2); }
 function familyClients(id) { return [...clients].filter((c) => c.role === 'play' && c.fid === id); }
 function refreshConn(id) {
   const f = S.families.find((x) => x.id === id);
@@ -285,8 +287,8 @@ function onPlay(c, m) {
   }
   if (m.t === 'claim' && !me) {
     const f = S.families.find((x) => x.id === m.id);
-    if (!f || f.connected) return send(c, { t: 'err', code: 'notClaimable' });
-    f.token = rid(12);
+    if (!f || !claimOpen(f)) return send(c, { t: 'err', code: 'notClaimable' });
+    if (!f.connected || !familyClients(f.id).length) f.token = rid(12); // טלפון שני משתף את אותו קוד
     f.connected = true;
     c.fid = f.id;
     send(c, { t: 'hi', token: f.token });
@@ -308,7 +310,9 @@ function onPlay(c, m) {
     send(c, { t: 'ev', ev: { type: 'wishOk' } });
     return broadcast();
   } else if (m.t === 'leave') {
-    me.token = rid(12); me.connected = false; c.fid = null;
+    const others = familyClients(me.id).filter((x) => x !== c).length;
+    if (!others) { me.token = rid(12); me.connected = false; }
+    c.fid = null;
     send(c, { t: 'kicked' });
     return broadcast();
   } else if (m.t === 'editMe') {
