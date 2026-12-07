@@ -75,7 +75,7 @@
       setTimeout(() => {
         const main = $('wMain'), by = $('wBy');
         if (useWish) { const w = ws[wishIdx++ % ws.length]; main.textContent = w.text; by.textContent = 'איחול מ' + w.by; t.classList.add('isWish'); main.style.fontSize = w.text.length > 55 ? '2.6rem' : w.text.length > 32 ? '3.1rem' : w.text.length > 18 ? '3.8rem' : '4.6rem'; }
-        else { main.textContent = welcomeList()[(wIdx >> (ws.length ? 1 : 0)) % welcomeList().length]; by.textContent = ''; t.classList.remove('isWish'); main.style.fontSize = ''; }
+        else { main.textContent = welcomeList()[(wIdx >> (ws.length ? 1 : 0)) % welcomeList().length]; by.textContent = ''; t.classList.remove('isWish'); main.style.fontSize = main.textContent.length > 26 ? '3.6rem' : main.textContent.length > 18 ? '4.4rem' : ''; }
         t.classList.add('in');
       }, 600);
       return useWish ? 25000 : 5200;
@@ -91,7 +91,7 @@
       const f = st.families[i];
       if (!f) { slot.className = 'slot'; slot.innerHTML = st.families.length ? '' : 'מְחַכִּים לְמִשְׁפָּחָה…'; slot.style.visibility = st.families.length ? 'hidden' : ''; slot.dataset.id = ''; return; }
       slot.style.visibility = '';
-      const key = [f.name, f.nick, f.connected, f.icon, f.defIcon].join('|');
+      const key = [f.name, f.nick, f.connected, f.icon, f.defIcon, Art.logoText].join('|');
       if (slot.dataset.id === f.id && slot.dataset.n === key) return;
       slot.dataset.id = f.id; slot.dataset.n = key;
       slot.className = 'slot full'; slot.style.setProperty('--c', Art.COLORS[f.color].hex);
@@ -114,7 +114,7 @@
         c.innerHTML = `<div class="fh"><div class="av">${Art.avatar(f)}</div><div class="nm"></div><div class="nick"></div><div class="meta"></div><div class="badge hide"></div></div>${Art.menorahSVG(f.color)}`;
         grid.appendChild(c); cells[f.id] = c;
       }
-      const ak = (f.icon || '') + '|' + (f.defIcon || ''); if (c.dataset.ak !== ak) { c.dataset.ak = ak; c.querySelector('.av').innerHTML = Art.avatar(f); }
+      const ak = (f.icon || '') + '|' + (f.defIcon || '') + '|' + Art.logoText; if (c.dataset.ak !== ak) { c.dataset.ak = ak; c.querySelector('.av').innerHTML = Art.avatar(f); }
       const nmEl = c.querySelector('.nm'); nmEl.textContent = f.name; nmEl.classList.toggle('long', f.name.length > 8);
       const nk = c.querySelector('.nick'); nk.textContent = f.nick || ''; nk.classList.toggle('hide', !f.nick);
       const meta = c.querySelector('.meta');
@@ -255,7 +255,7 @@
     if (CONTENT) $('talkMap').innerHTML = CONTENT.stages.map((s) => `<li><span>${esc(s.line.text)}</span></li>`).join('') + `<li class="src">${esc(CONTENT.source.title)}</li>`;
   }
   function onState(st) {
-    S = st; srvOffset = st.serverNow - Date.now(); clock.set(st);
+    S = st; Art.setLogoText(st.clan); srvOffset = st.serverNow - Date.now(); clock.set(st);
     const ph = st.phase;
     $('phaseLabel').textContent = LABEL[ph] || '';
     $('lobby').classList.toggle('hide', ph !== 'lobby');

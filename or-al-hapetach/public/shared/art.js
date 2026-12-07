@@ -119,10 +119,20 @@
     return logoSVG('#ffd36b', size);
   }
 
-  /** לוגו זמני "נוטיקים" לכל מי שעוד אין לו אייקון */
+  /** לוגו אוטומטי לכל מי שאין לו אייקון: שם המשפחה המורחבת (או "נוטיקים" כברירת מחדל) */
+  let logoText = 'נוטיקים';
+  const escT = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function setLogoText(t) { logoText = (t && String(t).trim()) || 'נוטיקים'; }
   function logoSVG(c, size) {
     const wh = size ? ` width="${size}" height="${size}"` : '';
-    return `<svg viewBox="0 0 100 100"${wh} aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#1b2a6b" stroke="${c}" stroke-width="5"/><path d="M50 12 C 58 24 59 30 50 35 C 41 30 42 24 50 12z" fill="#ffb21e"/><path d="M50 20 C 54 26 54 29 50 32 C 46 29 46 26 50 20z" fill="#fff3a6"/><rect x="47" y="34" width="6" height="10" rx="1.5" fill="#fffaf0"/><text x="50" y="68" text-anchor="middle" font-size="21" font-weight="800" fill="#ffd36b" font-family="Heebo,Arial,sans-serif" direction="rtl">נוטיקים</text><path d="M22 78 Q50 90 78 78" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/></svg>`;
+    const words = logoText.split(/\s+/);
+    let lines = [logoText];
+    if (words.length > 1 && logoText.length > 8) { const mid = Math.ceil(words.length / 2); lines = [words.slice(0, mid).join(' '), words.slice(mid).join(' ')]; }
+    const longest = Math.max(...lines.map((l) => l.length));
+    const fs = Math.max(9, Math.min(lines.length > 1 ? 19 : 22, 130 / longest));
+    const y0 = lines.length > 1 ? 62 : 68, lh = fs * 1.15;
+    const txt = lines.map((l, i) => `<text x="50" y="${(y0 + i * lh).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="800" fill="#ffd36b" font-family="Heebo,Arial,sans-serif" direction="rtl">${escT(l)}</text>`).join('');
+    return `<svg viewBox="0 0 100 100"${wh} aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#1b2a6b" stroke="${c}" stroke-width="5"/><path d="M50 10 C 58 22 59 28 50 33 C 41 28 42 22 50 10z" fill="#ffb21e"/><path d="M50 18 C 54 24 54 27 50 30 C 46 27 46 24 50 18z" fill="#fff3a6"/><rect x="47" y="32" width="6" height="9" rx="1.5" fill="#fffaf0"/>${txt}<path d="M24 86 Q50 95 76 86" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/></svg>`;
   }
-  window.Art = { avatar, menorahIcon, COLORS, CHAR_NAMES, charSVG, menorahSVG, flameSVG, icon, ICONS };
+  window.Art = { setLogoText, get logoText() { return logoText; }, avatar, menorahIcon, COLORS, CHAR_NAMES, charSVG, menorahSVG, flameSVG, icon, ICONS };
 })();

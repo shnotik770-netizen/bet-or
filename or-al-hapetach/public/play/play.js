@@ -278,7 +278,7 @@
     getToken: () => localStorage.getItem(TOKEN_KEY),
     onState(s) {
       const prevLit = S && S.you ? S.you.lit : null;
-      S = s;
+      S = s; Art.setLogoText(s.clan);
       if (s.you && prevLit != null && s.you.lit < prevLit) cardSeenStage = null; // ניקוד תוקן
       render();
     },

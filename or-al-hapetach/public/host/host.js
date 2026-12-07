@@ -156,7 +156,7 @@
 
   net = Net.connect({
     role: 'host', key: KEY,
-    onState(s) { S = s; clock.set(s); render(); },
+    onState(s) { S = s; Art.setLogoText(s.clan); clock.set(s); render(); },
     onMsg(m) { if (m.t === 'err') { if (m.code === 'badkey') { localStorage.removeItem('oah_host_key'); return askCode('הקוד שגוי. נסו שוב.'); } toast({ nofamilies: 'אין משפחות', full: 'כבר יש 10 משפחות', notNow: 'אפשר להוסיף משפחה רק לפני תחילת המשחק', invalid: 'חסר שם' }[m.code] || 'שגיאה'); } },
     onStatus(on) { $('conn').classList.toggle('hide', on || !$('login').classList.contains('hide')); },
   });
