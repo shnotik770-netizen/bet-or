@@ -87,6 +87,23 @@ a.btn{text-decoration:none;display:inline-block}
 .ft.stack .cell{flex-direction:column;align-items:stretch;gap:3px;padding:5px 8px 7px}
 .ft.stack .cell>span{white-space:normal;font-size:13px;color:#222}
 .ft.stack input.in{padding:4px 6px}
+.cpage{position:relative;max-width:860px;margin:0 auto 14px;background:#fff;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.08);--ph:900px}
+.cpage img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.cpage .cf{position:absolute;box-sizing:border-box;margin:0;padding:0 .3em;border:0;border-bottom:1px dashed rgba(10,36,112,.35);background:rgba(220,236,255,.28);color:#0a2470;font-family:"David","David Libre",Arial,sans-serif;font-size:calc(var(--ph) * var(--k,.012));line-height:1.1;direction:rtl;resize:none;border-radius:2px}
+.cpage .cf:focus{outline:2px solid var(--accent);background:rgba(255,255,255,.9)}
+.cpage textarea.cf{line-height:1.7;padding-top:.2em;overflow:auto}
+.cpage .cm{position:absolute;box-sizing:border-box;background:rgba(220,236,255,.2);border:1px dashed rgba(10,36,112,.3);padding:0;color:#0a2470;font-weight:700;font-size:calc(var(--ph) * var(--k,.012) * 1.25);line-height:1;cursor:pointer;border-radius:2px}
+.cpage .cm[aria-pressed="true"]{background:transparent;border-color:transparent}
+.cpage .cm[aria-pressed="true"]::after{content:"✕"}
+.cpage .cf.ed{background:rgba(26,115,232,.12);border:1.5px solid #1a73e8;cursor:pointer}
+.cpage .cf.ed.mark{background:rgba(224,138,0,.15);border-color:#e08a00}
+.cpage.editing.tool-text,.cpage.editing.tool-mark{touch-action:none;cursor:crosshair}
+.cpage .rb{position:absolute;border:2px dashed #e0245e;background:rgba(224,36,94,.1);pointer-events:none}
+.cpage .rot{position:absolute;top:8px;left:8px;background:#fff;border:1px solid var(--line);border-radius:50%;width:34px;height:34px;font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.edtools{gap:8px}
+.tools .lbl{flex:1;min-width:200px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.wm:disabled{opacity:.4}
+.upl{border-style:dashed}
 .pv{display:none}
 .ql.b{font-weight:700}
 .opts.plain,.opts.plain .opt{font-weight:400}
@@ -681,6 +698,7 @@ function render(){
   bar.className = 'bar';
   if(view.name === 'fill') return renderFill();
   if(view.name === 'settings') return renderSettings();
+  if(view.name === 'review') return renderReview();
   renderHome();
 }
 
@@ -689,17 +707,17 @@ const pairTag = f => (f.companions || []).length
   ? `<span class="pairtag" title="שני הטפסים הם חלקים של אותה הערכה בכללית, ואפשר למלא אותם לאותו ילד">🔗 משלים את: ${f.companions.map(c => esc(formById(c.id).title)).join(', ')}</span>` : '';
 function entryRow(e){
   const left = Math.max(1, Math.ceil((e.updated + KEEP_DAYS*864e5 - Date.now())/864e5));
-  return `<li><div class="grow"><b>${esc(e.values.childName || 'ללא שם')}</b>
+  return `<li><div class="grow"><b>${esc(e.values.childName || e.values._label || 'ללא שם')}</b>
       <div class="muted">${heDate(e.values.fillDate)} · יימחק בעוד ${left} ימים</div></div>
     <button class="btn small" data-act="open" data-id="${e.id}">פתיחה</button>
     <button class="btn ghost small" data-act="dup" data-id="${e.id}" title="טופס חדש לילד אחר, עם פרטי הגן">חדש כמוהו</button>
-    ${(formById(e.formId).companions || []).map(c => `<button class="btn ghost small" data-act="companion" data-id="${e.id}" data-form="${c.id}" title="טופס נפרד לאותו ילד, עם פרטיו">＋ ${esc(c.label)}</button>`).join('')}
+    ${((formById(e.formId) || {}).companions || []).map(c => `<button class="btn ghost small" data-act="companion" data-id="${e.id}" data-form="${c.id}" title="טופס נפרד לאותו ילד, עם פרטיו">＋ ${esc(c.label)}</button>`).join('')}
     <button class="btn danger small" data-act="del" data-id="${e.id}">מחיקה</button></li>`;
 }
 function formCards(q){
   q = q.trim().toLowerCase();
   const hit = f => !q || [f.title, f.source, f.sub, ...(f.tags || [])].join(' ').toLowerCase().includes(q) ||
-    db.entries.some(e => e.formId === f.id && (e.values.childName || '').toLowerCase().includes(q));
+    db.entries.some(e => e.formId === f.id && (e.values.childName || e.values._label || '').toLowerCase().includes(q));
   const forms = FORMS.filter(hit);
   if(!forms.length) return `<div class="card"><p class="muted">לא נמצא טופס שמתאים לחיפוש "${esc(q)}".</p></div>`;
   return forms.map(f => {
@@ -714,6 +732,7 @@ function formCards(q){
       ${f.scan && f.scan.blank ? `<div class="row blank"><span class="muted">טופס ריק:</span>
         <button class="btn ghost small" data-act="viewBlank" data-id="${f.id}">הצגה</button>
         <button class="btn ghost small" data-act="dlBlank" data-id="${f.id}">הורדה</button></div>` : ''}
+      ${f.custom ? customCardButtons(f) : ''}
       <div id="saved-${f.id}" ${open ? '' : 'hidden'}><h3>טפסים שמורים (${mine.length})</h3>
       ${mine.length ? `<ul class="list">${mine.map(entryRow).join('')}</ul>` : `<p class="muted">עדיין לא מולאו טפסים מהסוג הזה במכשיר הזה.</p>`}</div></div>`;
   }).join('');
@@ -728,6 +747,7 @@ function renderHome(){
   <label class="search"><span>חיפוש טופס</span>
     <input id="q" type="search" placeholder="שם הטופס, הגוף ששלח אותו, או שם ילד" value="${esc(homeQuery)}" autocomplete="off"></label>
   <div id="forms">${formCards(homeQuery)}</div>
+  ${typeof uploadCard === 'function' ? uploadCard() : ''}
   <div class="card privacy">🔒 כל מה שממלאים נשמר <b>רק במכשיר הזה</b> (בזיכרון של הדפדפן). שום פרט לא נשלח לאתר או לאף אחד אחר.
     טופס שמולא במחשב לא יופיע בטלפון. טופס נשמר כאן ${KEEP_DAYS} יום מהעריכה האחרונה ואז נמחק אוטומטית, ולכן כדאי לשמור אותו כ-PDF בסיום.</div>`;
 }
@@ -805,6 +825,7 @@ function renderFill(){
   const e = db.entries.find(x => x.id === view.id);
   if(!e) return go({name:'home'});
   const form = formById(e.formId);
+  if(form.custom) return renderFillCustom(e, form);   // טופס שהועלה (custom.js)
   bar.className = 'bar fill';
   bar.innerHTML = `<button data-act="leave">→ יציאה</button><h1>${esc(form.title)}</h1>
     <span class="saved" id="saved" role="status">נשמר במכשיר ✓</span>
@@ -1045,6 +1066,7 @@ function buildScan(){
       box([g.p, cx - wdt/2, row[0] + 0.12, wdt, row[1] - row[0] - 0.24], 'sv small cell', `<span>${esc(t)}</span>`);
     }
   }
+  if(formById(e.formId).custom) customOverlay(e, formById(e.formId), box);
   scanBox.querySelectorAll('.ov').forEach((ov, i) => ov.innerHTML = out[i].join(''));
   // הקטנת הכתב כשהתשובה ארוכה מהמקום שבטופס
   scanBox.querySelectorAll('.sv').forEach(el => {
@@ -1069,6 +1091,7 @@ function openPreview(){
   // העמוד שממלאים עכשיו: מעבר העמוד האחרון שמעל אמצע המסך
   let page = 1;
   app.querySelectorAll('.pagebreak').forEach((d, i) => { if(d.getBoundingClientRect().top < innerHeight/2) page = i + 2; });
+  app.querySelectorAll('.cpage').forEach((d, i) => { if(d.getBoundingClientRect().top < innerHeight/2) page = i + 1; });   // טופס שהועלה
   const pageW = scanBox.firstElementChild.offsetWidth;
   scanBox.style.setProperty('--pvzoom', Math.min(1, (innerWidth - 16) / pageW));
   document.body.classList.add('preview');
@@ -1093,6 +1116,7 @@ function openBlank(formId){
 }
 // הורדה אמיתית של הקובץ (ולא פתיחה בלשונית חדשה)
 async function downloadBlank(formId){
+  if(formById(formId).custom) return downloadCustomBlank(formById(formId));
   const f = formById(formId), url = f.scan.dir + f.scan.blank, name = f.title.replace(/[\\/:*?"<>|]/g, '-') + ' - ריק.pdf';
   const a = document.createElement('a'); a.download = name;
   try{ a.href = URL.createObjectURL(await (await fetch(url)).blob()); }catch(err){ a.href = url; }
@@ -1118,5 +1142,6 @@ document.getElementById('keepDays').textContent = KEEP_DAYS;
 setBw(bw);
 render();
 </script>
+<script src="custom.js"></script>
 </body>
 </html>
