@@ -84,6 +84,9 @@ a.btn{text-decoration:none;display:inline-block}
 .opt{background:none;border:2px solid transparent;border-radius:50%/60%;padding:2px 12px;font:inherit;font-weight:700;color:#000}
 .opt[aria-pressed="true"]{border-color:#0b2a6b;color:#0b2a6b}
 .opt:focus-visible{outline:2px solid var(--accent)}
+.ft.stack .cell{flex-direction:column;align-items:stretch;gap:3px;padding:5px 8px 7px}
+.ft.stack .cell>span{white-space:normal;font-size:13px;color:#222}
+.ft.stack input.in{padding:4px 6px}
 .pv{display:none}
 .ql.b{font-weight:700}
 .opts.plain,.opts.plain .opt{font-weight:400}
@@ -130,10 +133,22 @@ body.preview #pvbar{display:flex;position:fixed;top:0;left:0;right:0;z-index:41;
 .scanpage img{position:absolute;inset:0;width:100%;height:100%}
 .scanpage .ov{position:absolute;inset:0;direction:rtl;font-family:"David","David Libre",Arial,sans-serif;color:#0a2470}
 .ov>div{position:absolute;overflow:hidden}
-.sv{font-size:11pt;display:flex;align-items:flex-end;white-space:nowrap;line-height:1.15;padding-bottom:.4mm}
+.sv{font-size:var(--fs,11pt);display:flex;align-items:flex-end;white-space:nowrap;line-height:1.15;padding-bottom:.4mm}
 .sv.small{font-size:9pt;white-space:normal;align-items:flex-start}
 .sv.multi{display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:0}
 .xm{display:flex;align-items:center;justify-content:center;font-size:13pt;font-weight:700}
+.xm.cb{font-size:10pt;font-weight:700}
+.sv.comb{font-size:10.5pt}
+.opts.boxes{gap:6px 16px}
+.opts.boxes .opt{border:0;border-radius:0;padding:2px 4px;font-weight:600}
+.opts.boxes .opt::before{content:"☐ ";font-weight:400}
+.opts.boxes .opt[aria-pressed="true"]{color:#0b2a6b}
+.opts.boxes .opt[aria-pressed="true"]::before{content:"☒ "}
+.bwt{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#fff;margin:0 4px}
+.tools .bwt{color:var(--muted)}
+body.bw .scanpage img{filter:grayscale(1)}
+body.bw .scanpage .ov{color:#111;filter:grayscale(1)}
+body.bw .ring{border-color:#111}
 .ring{border:.5mm solid #0a2470;border-radius:50%}
 dialog{border:0;border-radius:14px;padding:22px;max-width:min(480px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -161,6 +176,7 @@ dialog p{margin:0 0 10px}
 @media print{
   body{background:#fff}
   .bar,.tools,.todo,.noprint,dialog,#pvbar,.gtools{display:none!important}
+  body.bw .scanpage img{filter:grayscale(1)!important}
   body:not(.scanprint) #scanout{display:none}
   body.scanprint main{display:none}
   body.scanprint #scanout{position:static;visibility:visible;page:scan}
@@ -203,7 +219,7 @@ dialog p{margin:0 0 10px}
 <div class="bar" id="bar"></div>
 <main id="app"></main>
 <div id="scanout" aria-hidden="true"></div>
-<div id="pvbar"><button data-act="closePreview">✕ סגירה</button><span></span><button class="main" data-act="print">שמירה כ-PDF</button></div>
+<div id="pvbar"><button data-act="closePreview">✕ סגירה</button><span></span><label class="bwt"><input type="checkbox" class="bwcb"> שחור־לבן</label><button class="main" data-act="print">שמירה כ-PDF</button></div>
 <dialog id="leave" aria-labelledby="leaveT">
   <h2 id="leaveT">הטופס נשמר במכשיר הזה</h2>
   <p>מה שמילאת נשמר רק בדפדפן של המכשיר הזה, ולא נשלח לאף מקום. אפשר לחזור אליו מהרשימה "טפסים שמולאו" ולהמשיך.</p>
@@ -461,13 +477,154 @@ const FORMS = [{
       rows:['7. עונה לשאלות לפני שסיימו לנסח אותן ("קופץ בראש")','8. מתקשה לחכות לתורו במשחקים או בפעילויות חברה','9. לעיתים קרובות מטריד או מפריע לילדים אחרים'] },
     { t:'line', id:'c_filler', label:'שם ממלא השאלון:', profile:'teacher' },
   ]
-}];
+}
+, {
+  id: 'leumit-ganenet',
+  title: 'טופס הפנייה ליחידה להתפתחות הילד – שאלון לגננת',
+  source: 'לאומית שירותי בריאות · טופס מס׳ 02-01 (01/15)',
+  tags: ['לאומית','גננת','התפתחות הילד','הפנייה','יחידה להתפתחות הילד'],
+  match: ['הפנייה ליחידה להתפתחות הילד','02-01','leumit'],
+  sub: 'הדפים הם הטופס המקורי של לאומית, והתשובות מודפסות עליהם',
+  intro: [],
+  scan: {
+    fs: 10,   // גודל כתב התשובות (נק׳); בטופס הזה השורות צפופות
+    dir: 'scans/leumit-ganenet/', pages: ['p1.png','p2.png','p3.png','p4.png'], blank: 'blank.pdf',
+    f: {
+      childName:[1,52.6,15.85,23.3,2.3], known:[1,76.4,19.9,18.5,2.35], teacher:[1,51.4,19.9,24.5,2.35], count:[1,35.9,19.9,15,2.35],
+      ganName:[1,52.6,26.5,19.5,5.4,{lh:2.2}], ganAddress:[1,29.4,26.5,22.5,5.4,{lh:2.2}],
+      refOther:[1,7.4,37.4,26.0,2.0], framework:[1,9.1,38.95,63.4,2.0], attendance:[1,7.3,40.55,42.9,2.0],
+      eatTime:[1,7.7,48.1,66.3,2.0], dressHelp:[1,7.7,50.6,42.9,2.0],
+      sens1:[2,7.4,31.6,48.5,2.0], sens2:[2,9.7,34.6,48.4,2.0], sens3:[2,7.2,37.6,48.4,2.0], sens4:[2,7.8,40.6,45.6,2.0],
+      articWhich:[2,10.3,75.6,50.3,2.0], langNotes:[2,16.8,90.8,72.7,2.0],
+      notes7:[3,7.3,22.5,87.0,6.0,{lh:3.0,indent:5.1}], attnNotes:[3,24.3,47.0,70,2.0], moodOther:[3,7.3,70.9,87.0,6.0,{lh:3.0,indent:34.6}],
+      unusualOther:[4,13.1,27.5,33.5,2.0], fitNowNote:[4,7.3,35.7,87.0,4.84,{lh:2.42,indent:39.3}], fitNextNote:[4,7.3,40.8,87.0,4.4,{lh:2.2,indent:45.1}],
+      impression:[4,7.2,52.76,84.0,12.3,{lh:2.05}],
+    },
+    // שדות של ריבועים קטנים, ספרה בכל ריבוע (תאריכים, ת.ז., טלפונים): edges = קווי ההפרדה משמאל לימין
+    combs: {
+      fillDate:{p:1, edges:[77.18,79.15,81.13,83.10,85.08,87.10,89.07,91.05,93.02], y:16.75, h:1.45},
+      birth:{p:1, edges:[6.94,8.91,10.93,12.90,14.88,16.85,18.83,20.81,22.82], y:16.75, h:1.45},
+      childTz:{p:1, edges:[24.33,27.38,30.36,33.35,36.33,39.31,42.30,45.28,48.25,51.23], y:16.9, h:1.35},
+      phone:{p:1, edges:[9.40,11.65,13.95,16.25,18.51,20.81,23.10,25.36,27.66,29.96,32.22], y:21.1, h:1.25},
+      ganPhone:{p:1, edges:[6.90,9.19,11.33,13.31,15.56,17.70,19.80,21.94,24.07,26.17,28.31], y:27.9, h:1.4},
+    },
+    // תיבות סימון (מסומנות ב-✕)
+    checks: {
+      ganType: {"גן חובה": [1, 92.48, 26.58, 1.33, 0.95], "טרום חובה": [1, 92.48, 28.15, 1.33, 0.95], "גנון": [1, 92.48, 29.73, 1.33, 0.95]},
+      refType: {"ריפוי בעיסוק": [1, 67.06, 38.21, 1.33, 0.95], "תקשורת": [1, 56.11, 38.21, 1.33, 0.95], "פיזיותרפיה": [1, 47.57, 38.21, 1.33, 0.95], "אחר": [1, 37.53, 38.21, 1.33, 0.95]},
+      hygiene: {"בחיתולים": [1, 83.96, 44.02, 1.33, 0.95], "צריך תזכורת": [1, 75.11, 44.02, 1.33, 0.95], "עצמאי": [1, 64.05, 44.02, 1.33, 0.95]},
+      eating: {"אוכל לבד": [1, 83.76, 46.53, 1.33, 0.95], "זקוק לעזרה": [1, 75.04, 46.53, 1.33, 0.95]},
+      falls: {"כן": [1, 92.31, 79.91, 1.33, 0.95], "לא": [1, 88.36, 79.91, 1.33, 0.95]},
+      social: {"כן": [2, 75.91, 73.55, 1.33, 0.95], "לא": [2, 71.94, 73.55, 1.33, 0.95]},
+      artic: {"כן": [2, 71.54, 76.58, 1.33, 0.95], "לא": [2, 67.56, 76.58, 1.33, 0.95]},
+      drool: {"כן": [2, 77.34, 79.62, 1.33, 0.95], "לא": [2, 73.35, 79.62, 1.33, 0.95]},
+      mouth: {"כן": [2, 67.78, 82.65, 1.33, 0.95], "לא": [2, 63.83, 82.65, 1.33, 0.95]},
+      tongue: {"כן": [2, 66.92, 85.69, 1.33, 0.95], "לא": [2, 62.96, 85.69, 1.33, 0.95]},
+      stutter: {"כן": [2, 76.11, 88.71, 1.33, 0.95], "לא": [2, 72.14, 88.71, 1.33, 0.95]},
+      mood: {"עצוב": [3, 82.61, 72.83, 1.33, 0.95], "עליז": [3, 76.82, 72.83, 1.33, 0.95], "מאוזן": [3, 70.85, 72.83, 1.33, 0.95], "אחר": [3, 64.64, 72.83, 1.33, 0.95]},
+      unusual: {"מרבה לבכות": [4, 89.75, 11.19, 1.33, 0.95], "טיקים (TICS)": [4, 89.75, 14.23, 1.33, 0.95], "נוגע באבריו המוצנעים": [4, 89.75, 17.26, 1.33, 0.95], "סגור בעולמו שלו": [4, 89.75, 20.3, 1.33, 0.95], "חסר שקט, בתנועה מתמדת": [4, 89.75, 23.32, 1.33, 0.95], "דחוי חברתית": [4, 89.75, 26.36, 1.33, 0.95], "בעיות פרידה בבוקר": [4, 45.07, 11.19, 1.33, 0.95], "מוצץ אצבע או מוצץ": [4, 45.07, 14.23, 1.33, 0.95], "מרבה לחלום ולהזות בהקיץ": [4, 45.07, 17.26, 1.33, 0.95], "התפרצויות זעם": [4, 45.07, 20.3, 1.33, 0.95], "מגלה פחדים וחרדות": [4, 45.07, 23.32, 1.33, 0.95], "בעיות נוספות": [4, 45.07, 26.36, 1.33, 0.95]},
+      fitNow: {"כן": [4, 62.98, 37.07, 1.33, 0.95], "לא": [4, 59.5, 37.07, 1.33, 0.95]},
+      fitNext: {"כן": [4, 57.54, 41.92, 1.33, 0.95], "לא": [4, 53.56, 41.92, 1.33, 0.95]}
+    },
+    grids: {
+      gross:  {p:1, cols:[53.5, 40.4, 27.3, 13.0], rows:[[61.13, 64.15], [64.15, 67.2], [67.2, 70.23], [70.23, 73.25], [73.25, 76.28]]},
+      fine:   {p:2, cols:[53.5, 40.4, 27.3, 13.0], rows:[[13.0, 16.02], [16.02, 19.04], [19.04, 22.07], [22.07, 25.12], [25.12, 28.26]]},
+      lang:   {p:2, cols:[53.5, 40.4, 27.3, 13.0], rows:[[50.43, 52.48], [52.48, 54.56], [54.56, 56.65], [56.65, 58.73], [58.73, 60.81], [60.81, 62.9], [62.9, 64.98], [64.98, 67.06], [67.06, 69.14], [69.14, 71.23], [71.23, 73.31]]},
+      understand:{p:3, cols:[53.5, 40.4, 27.3, 13.0], rows:[[14.71, 17.73], [17.73, 20.78], [20.78, 23.81]]},
+      attention: {p:3, cols:[53.5, 40.4, 27.3, 13.0], rows:[[36.99, 40.04], [40.04, 42.58], [42.58, 45.61]]},
+      behavior:  {p:3, cols:[51.7,33.9,15.4], rows:[[57.05, 60.1], [60.1, 63.12], [63.12, 66.15], [66.15, 69.17], [69.17, 72.23]]},
+    },
+  },
+  blocks: [
+    { t:'head', label:'1. פרטים כלליים' },
+    { t:'table', bold:true, stack:true, rows:[
+      [{id:'fillDate',label:'תאריך מילוי השאלון',type:'date',auto:'today'},{id:'childName',label:'שם הילד',child:'name'},{id:'childTz',label:'תעודת זהות',child:'tz',mode:'numeric'},{id:'birth',label:'תאריך לידה',type:'date',child:'birth'}],
+      [{id:'known',label:'משך ההיכרות עם הילד'},{id:'teacher',label:'שם הגננת',profile:'teacher'},{id:'count',label:'מספר ילדים בגן',profile:'count'},{id:'phone',label:'טלפון בבית/נייד',profile:'phone',type:'tel'}],
+    ]},
+    { t:'head', label:'פרטי הגן' },
+    { t:'pick', id:'ganType', box:true, label:'סוג הגן', options:['גן חובה','טרום חובה','גנון'] },
+    { t:'table', stack:true, rows:[
+      [{id:'ganName',label:'שם הגן',profile:'place'},{id:'ganAddress',label:'כתובת הגן',profile:'address'},{id:'ganPhone',label:'טלפון הגן',profile:'ganPhone',type:'tel'}],
+    ]},
+    { t:'head', label:'2. שאלות כלליות' },
+    { t:'pick', id:'refType', multi:true, box:true, label:'סוג ההפנייה ליחידה להתפתחות הילד', options:['ריפוי בעיסוק','תקשורת','פיזיותרפיה','אחר'] },
+    { t:'line', id:'refOther', label:'אחר:' },
+    { t:'line', id:'framework', label:'האם המסגרת רגילה או מיוחדת' },
+    { t:'line', id:'attendance', label:'התרשמות כללית: האם הילד מגיע באופן קבוע ו/או אינו מאחר לגן?' },
+    { t:'pick', id:'hygiene', box:true, plain:true, label:'הרגלי ניקיון:', options:['בחיתולים','צריך תזכורת','עצמאי'] },
+    { t:'pick', id:'eating', box:true, plain:true, label:'הרגלי אכילה:', options:['אוכל לבד','זקוק לעזרה'] },
+    { t:'line', id:'eatTime', label:'האם מסיים לאכול בזמן סביר?' },
+    { t:'line', id:'dressHelp', label:'האם הילד זקוק לעזרה (מעבר לצפוי לגילו) בלבישת בגדים/מעיל?' },
+    { t:'head', label:'3. תפקוד מוטורי גס (נא לסמן X במשבצת המתאימה)' },
+    { t:'grid', id:'gross', cols:['מפותח לגיל','מבצע','מתקשה','מתקשה מאד'],
+      rows:['הליכה','ריצה','קפיצה','עליה במדרגות/ירידה במדרגות (רגל אחרי רגל)','משתמש/לא משתמש במתקני החצר'] },
+    { t:'pick', id:'falls', box:true, plain:true, label:'האם ילדך נופל הרבה?', options:['כן','לא'] },
+
+    { t:'page', n:2 },
+    { t:'head', label:'4. תפקוד מוטורי עדין (נא לסמן X במשבצת המתאימה)' },
+    { t:'grid', id:'fine', cols:['מעבר לגיל','בהתאם לגיל','מתקשה','מתקשה מאד'],
+      rows:['השחלת חרוזים/הדבקות/פלסטלינה/בצק','ציור, אחיזת עפרון וצבע','גזירה','הרכבת פאזלים','הרכבת דגמים'] },
+    { t:'head', label:'5. תחושה' },
+    { t:'line', id:'sens1', label:'האם הילד נמנע/מחפש תחושה באופן חריג (חיבוק , ליטוף)?' },
+    { t:'line', id:'sens2', label:'האם הילד נמנע/מחפש מגעם עם חומרים כגון חול/דבק?' },
+    { t:'line', id:'sens3', label:'האם הילד נמנע/מחפש מרקמי מזון מסוימים כגון נוזל/מוצק?' },
+    { t:'line', id:'sens4', label:'האם הילד מחפש/נמנע מנדנוד חזק או משימוש במתקני החצר?' },
+    { t:'head', label:'6. שפה ותקשורת (נא לסמן X במשבצת המתאימה)' },
+    { t:'grid', id:'lang', cols:['מעבר לגיל','בהתאם לגיל','מתקשה','מתקשה מאד'],
+      rows:['אוצר מילים','מבנה משפט תקין','שיבושי היגוי','יכולת לספר סיפור בהתאם לגיל','עונה לעניין','מבין הוראות','שומר על קשר עין','משחק משחק דמיוני','יוצר קשר עם מבוגרים','יוצר קשר עם ילדים','מפריע לחבריו'] },
+    { t:'pick', id:'social', box:true, plain:true, label:'האם הילד דחוי חברתית?', options:['כן','לא'] },
+    { t:'pick', id:'artic', box:true, plain:true, label:'האם הילד סובל משיבושי היגוי?', options:['כן','לא'] },
+    { t:'line', id:'articWhich', label:'איזה?' },
+    { t:'pick', id:'drool', box:true, plain:true, label:'האם הילד סובל מריור?', options:['כן','לא'] },
+    { t:'pick', id:'mouth', box:true, plain:true, label:'האם הילד נוהג להישאר עם פה פעור?', options:['כן','לא'] },
+    { t:'pick', id:'tongue', box:true, plain:true, label:'האם הילד נוהג להישאר עם לשון בחוץ?', options:['כן','לא'] },
+    { t:'pick', id:'stutter', box:true, plain:true, label:'האם הילד סובל מגמגום?', options:['כן','לא'] },
+    { t:'line', id:'langNotes', label:'הערות:' },
+
+    { t:'page', n:3 },
+    { t:'head', label:'7. הבנת הנלמד בגן (נא לסמן X במשבצת המתאימה)' },
+    { t:'grid', id:'understand', cols:['מעבר לגיל','בהתאם לגיל','מתקשה','מתקשה מאד'],
+      rows:['הבנת סיפורים','הבנת מושגים (צבע, צורה, גודל)','תפיסת הנושאים הנלמדים בגן'] },
+    { t:'text', id:'notes7', label:'הערות:', rows:2 },
+    { t:'head', label:'8. קשב וריכוז (נא לסמן X במשבצת המתאימה)' },
+    { t:'grid', id:'attention', cols:['מעבר לגיל','בהתאם לגיל','מתקשה','מתקשה מאד'],
+      rows:['בעבודה יחידנית','בעבודה בקבוצה קטנה','בשעת ריכוז'] },
+    { t:'line', id:'attnNotes', label:'הערות: (מקשיב, מפריע, פסיבי וכו\')' },
+    { t:'head', label:'9. התנהגות (נא לסמן X במשבצת המתאימה)' },
+    { t:'grid', id:'behavior', cols:['בדרך כלל','לפעמים','לעיתים רחוקות'],
+      rows:['מקבל את חוקי הגן','ממושמע','תוקפני','מתנהג בצורה ילדותית','חסר בטחון'] },
+    { t:'pick', id:'mood', box:true, plain:true, label:'מצב רוח כללי:', options:['עצוב','עליז','מאוזן','אחר'] },
+    { t:'text', id:'moodOther', label:'אחר / הערות:', rows:2 },
+
+    { t:'page', n:4 },
+    { t:'head', label:'10. התנהגות יוצאת דופן (סמן בריבוע המתאים)' },
+    { t:'pick', id:'unusual', multi:true, box:true, plain:true, label:'', options:['מרבה לבכות','טיקים (TICS)','נוגע באבריו המוצנעים','סגור בעולמו שלו','חסר שקט, בתנועה מתמדת','דחוי חברתית','בעיות פרידה בבוקר','מוצץ אצבע או מוצץ','מרבה לחלום ולהזות בהקיץ','התפרצויות זעם','מגלה פחדים וחרדות','בעיות נוספות'] },
+    { t:'line', id:'unusualOther', label:'בעיות נוספות:' },
+    { t:'head', label:'11. התאמה למסגרת' },
+    { t:'pick', id:'fitNow', box:true, plain:true, label:'האם לדעתך הילד מתאים למסגרת הנוכחית?', options:['כן','לא'] },
+    { t:'text', id:'fitNowNote', label:'פרט:', rows:2 },
+    { t:'pick', id:'fitNext', box:true, plain:true, label:'האם לדעתך הילד יתאים שנה הבאה למסגרת רגילה?', options:['כן','לא'] },
+    { t:'text', id:'fitNextNote', label:'פרט:', rows:2 },
+    { t:'head', label:'12. התרשמות כללית (אנא מלא/י את הטפסים הנלווים ורשמי בקצרה את התרשמותך הכללית על הילד/ה)' },
+    { t:'text', id:'impression', label:'', rows:6 },
+  ]
+}
+];
 
 const PROFILE_LABELS = {teacher:'שם הגננת/המטפלת',phone:'טלפון',place:'שם המסגרת החינוכית',address:'כתובת המסגרת',
-  kind:'סוג המסגרת (גן/מעון/משפחתון)',edu:'חינוך רגיל/מיוחד',ages:'גיל הילדים במסגרת',count:'מספר הילדים במסגרת',hours:'שעות פעילות המסגרת'};
+  kind:'סוג המסגרת (גן/מעון/משפחתון)',edu:'חינוך רגיל/מיוחד',ages:'גיל הילדים במסגרת',count:'מספר הילדים במסגרת',hours:'שעות פעילות המסגרת',ganPhone:'טלפון הגן'};
 
 /* ---------- שמירה: רק בדפדפן של המכשיר הזה (localStorage). שום דבר לא נשלח לשרת. ---------- */
 const KEY = 'tfasim.v1';
+// "שחור־לבן": הדפים (והתשובות) מופקים בגווני אפור. ההעדפה נשמרת במכשיר
+let bw = false;
+try{ bw = localStorage.getItem('tfasim.bw') === '1'; }catch(e){}
+function setBw(on){
+  bw = !!on; document.body.classList.toggle('bw', bw);
+  document.querySelectorAll('.bwcb').forEach(c => c.checked = bw);
+  try{ localStorage.setItem('tfasim.bw', bw ? '1' : '0'); }catch(e){}
+}
+document.addEventListener('change', ev => { if(ev.target.classList && ev.target.classList.contains('bwcb')) setBw(ev.target.checked); });
 const KEEP_DAYS = 90;   // טופס נמחק מהמכשיר אוטומטית אחרי כך וכך ימים מהעריכה האחרונה
 let db = load();
 // עד עכשיו שאלון הקשב והריכוז היה חלק מהטופס הראשון. תשובות שנשמרו שם עוברות לטופס הנפרד שלהן.
@@ -607,7 +764,7 @@ function inputHtml(f, v){
 function blockHtml(b, vals){
   if(b.t === 'table'){
     const cols = Math.max(...b.rows.map(r => r.reduce((n,c) => n + (c.span||1), 0)));
-    return `<table class="ft ${b.bold ? 'bold' : ''}"><tbody>${b.rows.map(r => `<tr>${r.map(c =>
+    return `<table class="ft ${b.bold ? 'bold' : ''} ${b.stack ? 'stack' : ''}"><tbody>${b.rows.map(r => `<tr>${r.map(c =>
       `<td colspan="${Math.min(c.span||1, cols)}"><label class="cell"><span>${esc(c.label)}</span>${inputHtml(c, vals[c.id])}</label></td>`).join('')}</tr>`).join('')}</tbody></table>`;
   }
   const lab = (x, t) => `<span class="${x.unsure ? 'unsure' : ''}"${x.unsure ? ' title="לא קריא בסריקה – לאמת מול המקור"' : ''}>${esc(t ?? x.label)}</span>`;
@@ -638,7 +795,7 @@ function blockHtml(b, vals){
   if(b.t === 'pick'){
     const sel = [].concat(vals[b.id] || []);
     return `<div class="q"><span class="ql ${b.boldLabel ? 'b' : ''}">${lab(b)} <span class="hint">${esc(b.hint||'')}</span></span>
-      <div class="opts ${b.plain ? 'plain' : ''}" data-multi="${b.multi ? 1 : 0}" data-pick="${b.id}">${b.options.map(o =>
+      <div class="opts ${b.plain ? 'plain' : ''} ${b.box ? 'boxes' : ''}" data-multi="${b.multi ? 1 : 0}" data-pick="${b.id}">${b.options.map(o =>
         `<button type="button" class="opt" aria-pressed="${sel.includes(o)}" data-opt="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
   }
   return '';
@@ -652,6 +809,7 @@ function renderFill(){
   bar.innerHTML = `<button data-act="leave">→ יציאה</button><h1>${esc(form.title)}</h1>
     <span class="saved" id="saved" role="status">נשמר במכשיר ✓</span>
     <button data-act="preview">תצוגה מקדימה</button>
+    <label class="bwt" title="הפקת הקובץ בגווני אפור, כמו עותק מצולם"><input type="checkbox" class="bwcb"${bw ? ' checked' : ''}> שחור־לבן</label>
     <button class="main" data-act="print">שמירה כ-PDF / הדפסה</button>`;
   app.innerHTML = `
     <div class="tools">${db.children.length ? `<select id="childPick" aria-label="בחירת ילד שמור">
@@ -847,6 +1005,7 @@ function buildScan(){
       `<div class="scanpage"><img src="${sc.dir}${f}" alt="" onload="buildScan()"><div class="ov"></div></div>`).join('');
   }
   const out = sc.pages.map(() => []);
+  scanBox.style.setProperty('--fs', (sc.fs || 11) + 'pt');
   const box = (b, cls, html, extra='') => out[b[0]-1].push(
     `<div class="${cls}" style="left:${b[1]}%;top:${b[2]}%;width:${b[3]}%;height:${b[4]}%;${extra}">${html}</div>`);
   const types = Object.fromEntries(fieldsOf(formById(e.formId)).map(f => [f.id, f.type]));
@@ -855,11 +1014,21 @@ function buildScan(){
     let v = e.values[(sc.alias || {})[id] || id]; if(!v) continue;
     if(types[id] === 'date') v = heDate(v);
     const o = b[5] || {};
-    if(o.lh) box(b, 'sv multi', esc(v), `line-height:${o.lh*2.97}mm;${o.indent ? `text-indent:${o.indent*2.1}mm;` : ''}`);
+    // בטפסים עם גודל כתב משלהם, הטקסט הרב-שורתי יורד אל השורה (כדי שיישב עליה ולא באמצע הרווח)
+    const dy = sc.fs ? o.lh/2 - 0.3465*sc.fs*0.1188 - 0.5 : 0;
+    if(o.lh) box([b[0], b[1], +(b[2] + dy).toFixed(2), b[3], b[4]], 'sv multi', esc(v), `line-height:${o.lh*2.97}mm;${o.indent ? `text-indent:${o.indent*2.1}mm;` : ''}`);
     else box(b, 'sv' + (o.small ? ' small' : ''), `<span>${esc(v)}</span>`);
   }
   for(const [id, opts] of Object.entries(sc.picks || {}))
     for(const o of [].concat(e.values[id] || [])) if(opts[o]) box(opts[o], 'ring', '');
+  for(const [id, opts] of Object.entries(sc.checks || {}))
+    for(const o of [].concat(e.values[id] || [])) if(opts[o]) box(opts[o], 'xm cb', '✕');
+  for(const [id, c] of Object.entries(sc.combs || {})){   // ספרה בכל ריבוע קטן
+    let v = e.values[id]; if(!v) continue;
+    const digits = types[id] === 'date' ? v.split('-').reverse().join('') : String(v).replace(/\D/g, '');
+    [...digits].slice(0, c.edges.length - 1).forEach((ch, i) =>
+      box([c.p, c.edges[i], c.y, c.edges[i+1] - c.edges[i], c.h], 'sv small cell comb', `<span>${ch}</span>`));
+  }
   for(const [id, g] of Object.entries(sc.grids || {})){
     const block = formById(e.formId).blocks.find(x => x.id === id);
     for(const [r, c] of Object.entries(e.values[id] || {})){
@@ -879,7 +1048,8 @@ function buildScan(){
   scanBox.querySelectorAll('.ov').forEach((ov, i) => ov.innerHTML = out[i].join(''));
   // הקטנת הכתב כשהתשובה ארוכה מהמקום שבטופס
   scanBox.querySelectorAll('.sv').forEach(el => {
-    let size = el.classList.contains('small') ? 9 : 11;
+    if(el.classList.contains('comb')) return;   // ספרות בריבועים: גודל קבוע
+    let size = el.classList.contains('small') ? 9 : (sc.fs || 11);
     const inner = el.firstElementChild;
     const over = () => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1 ||
       (inner && inner.getBoundingClientRect().width > el.clientWidth + 1);
@@ -945,6 +1115,7 @@ function printPdf(){
 }
 window.addEventListener('beforeprint', () => { app.querySelectorAll('textarea').forEach(grow); if(view.name === 'fill') buildScan(); });
 document.getElementById('keepDays').textContent = KEEP_DAYS;
+setBw(bw);
 render();
 </script>
 </body>
