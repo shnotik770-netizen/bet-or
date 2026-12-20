@@ -41,6 +41,7 @@ main{max-width:900px;margin:0 auto;padding:16px}
 h3{font-size:15px;margin:14px 0 0;color:var(--muted);font-weight:600}
 a.btn{text-decoration:none;display:inline-block}
 .pairtag{display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:#7a4e00;background:#fff3d6;border:1px solid #f0d38a;border-radius:12px;padding:2px 10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
 .ftitle{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-align:start;display:inline-flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .ftitle:hover{color:var(--accent)}
 .ftitle:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
@@ -720,14 +721,17 @@ function formCards(q){
     db.entries.some(e => e.formId === f.id && (e.values.childName || e.values._label || '').toLowerCase().includes(q));
   const forms = FORMS.filter(hit);
   if(!forms.length) return `<div class="card"><p class="muted">לא נמצא טופס שמתאים לחיפוש "${esc(q)}".</p></div>`;
-  return forms.map(f => {
+  return forms.map(f => cardHtml(f, openForms.has(f.id))).join('');
+}
+function cardHtml(f, open){
     const mine = db.entries.filter(e => e.formId === f.id).sort((a,b) => b.updated - a.updated);
-    const open = openForms.has(f.id);
     return `<div class="card"><div class="row"><div class="grow">
         <h2><button type="button" class="ftitle" data-toggle="${f.id}" aria-expanded="${open}" aria-controls="saved-${f.id}">
           <span class="chev" aria-hidden="true">${open ? '▾' : '◂'}</span>${esc(f.title)}<span class="count">${mine.length} שמורים</span></button></h2>
         <div class="muted">${esc(f.source)}${f.scan ? ' · ' + f.scan.pages.length + ' עמודים' : ''}</div>${pairTag(f)}</div>
-        <button class="btn" data-act="new" data-id="${f.id}">מילוי חדש</button>
+        <div class="btns"><button class="btn" data-act="new" data-id="${f.id}">מילוי חדש</button>
+          <button class="btn ghost" data-act="copyLink" data-id="${f.id}" title="קישור שפותח את האתר ישר על הטופס הזה, לשליחה למישהו אחר">🔗 העתקת קישור</button>
+          ${typeof navigator.share === 'function' && !f.custom ? `<button class="btn ghost" data-act="shareLink" data-id="${f.id}">שיתוף…</button>` : ''}</div>
         </div>
       ${f.scan && f.scan.blank ? `<div class="row blank"><span class="muted">טופס ריק:</span>
         <button class="btn ghost small" data-act="viewBlank" data-id="${f.id}">הצגה</button>
@@ -735,11 +739,39 @@ function formCards(q){
       ${f.custom ? customCardButtons(f) : ''}
       <div id="saved-${f.id}" ${open ? '' : 'hidden'}><h3>טפסים שמורים (${mine.length})</h3>
       ${mine.length ? `<ul class="list">${mine.map(entryRow).join('')}</ul>` : `<p class="muted">עדיין לא מולאו טפסים מהסוג הזה במכשיר הזה.</p>`}</div></div>`;
-  }).join('');
 }
 let homeQuery = '';
 const openForms = new Set();   // טפסים שרשימת השמורים שלהם פתוחה (נפתחת בלחיצה על שם הטופס)
+// קישור ישיר לטופס: https://…/#/<מזהה הטופס>. מי שנכנס בקישור רואה רק את הטופס הזה
+const hashId = () => (location.hash.match(/^#\/([\w-]+)/) || [])[1] || null;
+let focusId = hashId();
+const closedInFocus = new Set();   // בעמוד של טופס בודד רשימת השמורים פתוחה, אלא אם סגרו אותה
+const formLink = id => location.origin + location.pathname + '#/' + id;
+window.addEventListener('hashchange', () => { focusId = hashId(); if(view.name === 'home') render(); });
+function renderFormPage(){
+  closePreview(); scanBox.innerHTML = ''; scanBox.dataset.form = ''; document.body.classList.remove('scanprint');
+  const f = formById(focusId);
+  document.title = f ? f.title : 'טפסי הגן';
+  bar.innerHTML = `<h1>${esc(f ? f.title : 'טפסי הגן')}</h1><button data-act="allForms">כל הטפסים</button>`;
+  app.innerHTML = f
+    ? `<div class="card privacy">🔗 קישור ישיר לטופס. ממלאים כאן, והכול נשמר <b>רק במכשיר הזה</b> ולא נשלח לאף אחד. בסיום מורידים קובץ PDF ב"שמירה כ-PDF".</div>${cardHtml(f, !closedInFocus.has(f.id))}`
+    : `<div class="card"><h2>הטופס לא נמצא</h2><p class="muted">${String(focusId).startsWith('u-') ? 'טפסים שהועלו נשמרים רק במכשיר שבו הועלו, ולכן אי אפשר לפתוח אותם מקישור במכשיר אחר.' : 'הקישור אינו תקין או שהטופס הוסר.'}</p>
+       <button class="btn" data-act="allForms">לכל הטפסים</button></div>`;
+}
+async function copyLink(id, btn){
+  const f = formById(id);
+  if(f.custom){ alert('טופס שהועלה נשמר רק במכשיר הזה, ולכן אי אפשר לשתף קישור אליו. כדי לשתף אותו צריך להוסיף אותו לאתר עצמו.'); return; }
+  const url = formLink(id); let ok = false;
+  try{ await navigator.clipboard.writeText(url); ok = true; }catch(err){
+    const t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select();
+    try{ ok = document.execCommand('copy'); }catch(e2){} t.remove();
+  }
+  if(!ok){ prompt('אפשר להעתיק את הקישור מכאן:', url); return; }
+  const old = btn.textContent; btn.textContent = '✓ הקישור הועתק'; setTimeout(() => btn.textContent = old, 2200);
+}
 function renderHome(){
+  if(focusId) return renderFormPage();
+  document.title = 'טפסי הגן';
   closePreview();
   scanBox.innerHTML = ''; scanBox.dataset.form = ''; document.body.classList.remove('scanprint');
   bar.innerHTML = `<h1>טפסי הגן</h1><button data-act="settings">פרטי הגן וגיבוי</button>`;
@@ -753,7 +785,9 @@ function renderHome(){
 }
 app.addEventListener('click', ev => {
   const t = ev.target.closest('[data-toggle]'); if(!t) return;
-  const id = t.dataset.toggle; openForms.has(id) ? openForms.delete(id) : openForms.add(id);
+  const id = t.dataset.toggle;
+  if(focusId){ closedInFocus.has(id) ? closedInFocus.delete(id) : closedInFocus.add(id); renderFormPage(); return; }
+  openForms.has(id) ? openForms.delete(id) : openForms.add(id);
   document.getElementById('forms').innerHTML = formCards(homeQuery);
   const again = document.querySelector(`[data-toggle="${id}"]`); if(again) again.focus();
 });
@@ -987,6 +1021,9 @@ document.addEventListener('click', ev => {
       db.entries = db.entries.filter(x => x.id !== view.id); save();
       document.getElementById('leave').close(); go({name:'home'}); }
   }
+  else if(act === 'copyLink') copyLink(id, b);
+  else if(act === 'shareLink'){ const f = formById(id); navigator.share({title: f.title, url: formLink(id)}).catch(() => {}); }
+  else if(act === 'allForms'){ focusId = null; history.replaceState(null, '', location.pathname + location.search); render(); }
   else if(act === 'companion'){
     const dlg = document.getElementById('leave'); if(dlg.open) dlg.close();
     newEntry(b.dataset.form, db.entries.find(x => x.id === id));
