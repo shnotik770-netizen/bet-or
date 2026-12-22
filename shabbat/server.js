@@ -13,10 +13,11 @@ const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const ADMIN_CODE = process.env.ADMIN_CODE || '';
 const DB_FILE = path.join(DATA_DIR, 'db.json');
-const TIMES = ['', 'אחרי שחרית', 'סעודה שלישית', 'אחר'];
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 let db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : { shuls: [], assignments: [] };
+db.people = db.people || {};   // טלפון → שם
+db.reports = db.reports || []; // דיווח לכל שיבוץ ולכל שבת
 function save() {
   fs.writeFileSync(DB_FILE + '.tmp', JSON.stringify(db, null, 1));
   fs.renameSync(DB_FILE + '.tmp', DB_FILE);
@@ -24,7 +25,8 @@ function save() {
 
 const id = () => crypto.randomBytes(8).toString('hex');
 const text = (v, max = 80) => String(v == null ? '' : v).trim().slice(0, max);
-const time = v => (TIMES.includes(v) ? v : '');
+// מתי עושים את ההקהלה: אחת האפשרויות באתר, או טקסט חופשי ("זמן אחר")
+const time = v => text(v, 40);
 class Fail extends Error {}
 const need = (v, msg) => { if (!v) throw new Fail(msg); return v; };
 
@@ -49,6 +51,35 @@ function admin(body, ip) {
   fails.delete(ip);
 }
 
+/** ארבע השבתות האחרונות (תאריכי שבת, מהאחרונה), לפי שעון ישראל. */
+function weeks() {
+  const d = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()) + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 1) % 7);
+  return [0, 1, 2, 3].map(i => new Date(d - i * 7 * 86400e3).toISOString().slice(0, 10));
+}
+
+/* הזיהוי הוא מספר הטלפון, בלי סיסמה. */
+function who(b) {
+  const p = phone(b.phone);
+  return { phone: p, name: need(db.people[p], 'נא להיכנס שוב') };
+}
+const mine = (a, me) => a.phone === me.phone || (a.status === 'proposed' && a.person === me.name);
+
+/** המסך האישי: בתי הכנסת שלי והדיווחים שלי. */
+function myState(me) {
+  return Object.assign(publicState(), {
+    me, weeks: weeks(),
+    mine: db.assignments.filter(a => mine(a, me)).map(a => a.id),
+    reports: db.reports.filter(r => r.phone === me.phone),
+  });
+}
+function myAssignment(b, me) {
+  const a = findAssignment(b.id);
+  need(mine(a, me), 'השיבוץ רשום על שם אחר. פנו לאחראי');
+  return a;
+}
+const adminData = () => Object.assign({ weeks: weeks() }, db);
+
 /** מה שכל גולש רואה: בלי טלפונים, גבאים והערות להנהלה. */
 function publicState() {
   return {
@@ -60,44 +91,77 @@ function publicState() {
 const api = {
   state: () => publicState(),
 
-  confirm(b) {
-    const a = findAssignment(b.id);
-    need(a.status === 'proposed', 'השיבוץ כבר עודכן. לשינוי פנו לאחראי');
-    Object.assign(a, { phone: phone(b.phone), status: 'confirmed', time: time(b.time), note: text(b.note, 300), at: new Date().toISOString() });
-    save();
-    return publicState();
+  login(b) {
+    const p = phone(b.phone);
+    if (!db.people[p]) {
+      const name = text(b.name);
+      if (!name) return { needName: true };
+      need(!Object.values(db.people).includes(name), 'השם כבר רשום עם טלפון אחר. פנו לאחראי');
+      need(Object.keys(db.people).length < 2000, 'לא ניתן להוסיף עוד');
+      db.people[p] = name;
+      save();
+    }
+    return myState({ phone: p, name: db.people[p] });
   },
-  decline(b) {
-    const a = findAssignment(b.id);
-    need(a.status === 'proposed', 'השיבוץ כבר עודכן. לשינוי פנו לאחראי');
-    Object.assign(a, { phone: phone(b.phone), status: 'declined', note: text(b.note, 300), at: new Date().toISOString() });
+  confirm(b) {
+    const me = who(b), a = myAssignment(b, me);
+    need(time(b.time), 'נא לבחור מתי');
+    Object.assign(a, { phone: me.phone, status: 'confirmed', time: time(b.time), at: new Date().toISOString() });
     save();
-    return publicState();
+    return myState(me);
+  },
+  release(b) {
+    const me = who(b), a = myAssignment(b, me);
+    Object.assign(a, { phone: me.phone, status: 'declined', at: new Date().toISOString() });
+    save();
+    return myState(me);
   },
   join(b) {
-    const s = findShul(b.shulId);
-    const person = need(text(b.person), 'נא להזין שם');
-    need(!db.assignments.some(a => a.shulId === s.id && a.person === person && a.status !== 'declined'), 'השם כבר רשום בבית הכנסת הזה');
-    need(db.assignments.length < 2000, 'לא ניתן להוסיף עוד');
-    db.assignments.push({ id: id(), shulId: s.id, person, time: time(b.time), status: 'confirmed', phone: phone(b.phone), note: text(b.note, 300), at: new Date().toISOString() });
+    const me = who(b), s = findShul(b.shulId);
+    need(time(b.time), 'נא לבחור מתי');
+    const old = db.assignments.find(a => a.shulId === s.id && mine(a, me));
+    const rec = { status: 'confirmed', phone: me.phone, time: time(b.time), at: new Date().toISOString() };
+    if (old) Object.assign(old, rec);
+    else {
+      need(db.assignments.length < 2000, 'לא ניתן להוסיף עוד');
+      db.assignments.push(Object.assign({ id: id(), shulId: s.id, person: me.name, note: '' }, rec));
+    }
     save();
-    return publicState();
+    return myState(me);
+  },
+  report(b) {
+    const me = who(b), a = myAssignment(b, me);
+    need(a.status === 'confirmed', 'קודם יש לאשר את השיבוץ');
+    need(weeks().includes(b.week), 'אפשר לדווח רק על ארבע השבתות האחרונות');
+    need(typeof b.went === 'boolean', 'נא לבחור אם הלכתם');
+    const n = Math.min(Math.max(parseInt(b.participants, 10) || 0, 0), 9999);
+    const r = { assignmentId: a.id, shulId: a.shulId, person: me.name, phone: me.phone, week: b.week, went: b.went, participants: b.went ? n : 0, note: text(b.note, 1000), at: new Date().toISOString() };
+    const i = db.reports.findIndex(x => x.assignmentId === r.assignmentId && x.week === r.week && x.phone === r.phone);
+    if (i >= 0) db.reports[i] = r;
+    else { need(db.reports.length < 50000, 'לא ניתן להוסיף עוד'); db.reports.push(r); }
+    save();
+    return myState(me);
   },
 
-  adminState: () => db,
+  adminState: () => adminData(),
+  adminForget(b) {
+    delete db.people[phone(b.phone)];
+    save();
+    return adminData();
+  },
   adminStatus(b) {
     const a = findAssignment(b.id);
     need(['proposed', 'confirmed'].includes(b.status), 'מצב לא מוכר');
     a.status = b.status;
     if (b.status === 'proposed') Object.assign(a, { phone: '', note: '' });
     save();
-    return db;
+    return adminData();
   },
   adminDelete(b) {
     findAssignment(b.id);
     db.assignments = db.assignments.filter(a => a.id !== b.id);
     save();
-    return db;
+    return adminData();
   },
   adminAdd(b) {
     let s = b.shulId ? findShul(b.shulId) : null;
@@ -107,7 +171,7 @@ const api = {
     }
     if (text(b.person)) db.assignments.push({ id: id(), shulId: s.id, person: text(b.person), time: time(b.time), status: 'proposed', phone: '', note: '' });
     save();
-    return db;
+    return adminData();
   },
   /* טעינת קובץ נתונים. מחליף הכול, לכן דורש replace כשכבר יש נתונים. */
   adminImport(b) {
@@ -126,9 +190,15 @@ const api = {
       status: ['confirmed', 'declined'].includes(a.status) ? a.status : 'proposed',
       phone: text(a.phone), note: text(a.note, 300), at: text(a.at),
     }));
-    db = { shuls, assignments };
+    const people = {};
+    for (const [p, n] of Object.entries(d.people || {})) if (/^0\d{8,9}$/.test(p)) people[p] = text(n);
+    const reports = (d.reports || []).map(r => ({
+      assignmentId: text(r.assignmentId), shulId: text(r.shulId), person: text(r.person), phone: text(r.phone), week: text(r.week),
+      went: r.went === true, participants: Number(r.participants) || 0, note: text(r.note, 1000), at: text(r.at),
+    }));
+    db = { shuls, assignments, people, reports };
     save();
-    return db;
+    return adminData();
   },
 };
 

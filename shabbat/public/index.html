@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" href="/logo.png">
-<title>הקהלת קהילות · חב"ד עפולה</title>
+<title>הקהלת קהילות עפולה</title>
 <style>
   :root { --bg:#f4f5fa; --card:#fff; --ink:#1d1f3d; --ink2:#62678a; --line:#dfe1ee; --main:#2c368f; --gold:#d58c0b; --ok:#2e7d4f; --wait:#a86a12; }
   @media (prefers-color-scheme: dark) { :root { --bg:#12132a; --card:#1b1d3a; --ink:#eef0fb; --ink2:#a3a8cc; --line:#2f3260; --main:#6a76d6; --gold:#e8a62a; --ok:#6cc48d; --wait:#e0a952; } }
@@ -34,6 +34,9 @@
   .confirmed { color:var(--ok); font-weight:600; }
   .proposed { color:var(--wait); }
   .declined { color:var(--ink2); text-decoration:line-through; }
+  .field { display:grid; gap:4px; font-weight:600; font-size:.92rem; }
+  .done { color:var(--ok); font-weight:600; }
+  .stack { display:grid; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
   form { display:grid; gap:8px; width:100%; margin-top:8px; }
   .btns { display:flex; gap:8px; flex-wrap:wrap; }
   .err { color:#c0392b; }
@@ -49,10 +52,12 @@
   <header>
     <div>
       <h1>הקהלת קהילות</h1>
-      <p>שבתות בבתי הכנסת · קהילת חב"ד עפולה. חפשו את השם שלכם או את בית הכנסת, ואשרו את השיבוץ.</p>
+      <p>עפולה · שבתות בבתי הכנסת</p>
     </div>
     <img src="/logo.png" alt="מטה הקהלת קהילות העולמי">
   </header>
+  <div class="tabs" id="nav"></div>
+  <div id="quotes">
   <blockquote>
     "אם אכן, היו כולם יוצאים לאחר ההתוועדות והיו הולכים להפיץ את המעיינות, לחזור דא"ח בבתי כנסיות ובישיבות, הי' המשיח כבר מגיע! וכשיעשו זאת יבוא משיח תיכף ומיד!"
     <cite>הרבי, ה' טבת תשכ"ה</cite>
@@ -61,18 +66,24 @@
     "עשה לך קהלות גדולות ודרוש לפניהם ברבים... להקהיל קהלות בכל שבת ושבת"
     <cite>ילקוט שמעוני, ריש פרשת ויקהל</cite>
   </blockquote>
+  </div>
+  <div id="mine"></div>
+  <div id="all">
   <input id="q" type="search" placeholder="חיפוש לפי שם או בית כנסת" aria-label="חיפוש">
   <div class="tabs" id="filters"></div>
-  <div id="admin" hidden></div>
   <div id="list"><p>טוען…</p></div>
+  </div>
+  <div id="admin"></div>
   <footer><button id="adminBtn">כניסת אחראי</button></footer>
 </main>
 <div id="toast" role="status" hidden></div>
 <script>
-const TIMES = ['', 'אחרי שחרית', 'סעודה שלישית', 'אחר'];
+const TIMES = ['קבלת שבת', 'אחרי שחרית', 'סעודה שלישית'];
+const OTHER = 'זמן אחר';
 const LABEL = { proposed: 'ממתין לאישור', confirmed: 'מאושר ✓', declined: 'לא משובץ' };
 const FILTERS = { all: 'הכול', assigned: 'עם שיבוץ', free: 'פנויים' };
-let data = { shuls: [], assignments: [] }, code = '', filter = 'assigned', open = '';
+let data = { shuls: [], assignments: [] }, code = '', tab = 'mine', filter = 'all', week = '', open = '';
+let phone = localStorage.getItem('phone') || '';
 const $ = s => document.querySelector(s);
 
 /** בניית אלמנטים בלי innerHTML, כדי ששמות שהוקלדו לא יהפכו לקוד. */
@@ -82,67 +93,131 @@ function h(tag, props, ...kids) {
   return el;
 }
 async function call(name, body) {
-  const r = await fetch('/api/' + name, { method: 'POST', body: JSON.stringify(Object.assign(code ? { code } : {}, body)) });
+  const who = name.startsWith('admin') ? { code } : { phone };
+  const r = await fetch('/api/' + name, { method: 'POST', body: JSON.stringify(Object.assign(who, body)) });
   const d = await r.json();
   if (!r.ok) throw new Error(d.error);
   return d;
 }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(t.timer); t.timer = setTimeout(() => t.hidden = true, 4000); }
 async function act(name, body, msg) {
-  try { data = await call(name, body); open = ''; render(); if (msg) toast(msg); }
-  catch (e) { toast(e.message); }
+  try { data = await call(name, body); open = ''; render(); if (msg) toast(msg); return true; }
+  catch (e) { toast(e.message); return false; }
 }
-const timeSelect = v => h('select', { name: 'time', ariaLabel: 'מתי' }, TIMES.map(t => h('option', { value: t, textContent: t || 'מתי? (לא חובה)', selected: t === v })));
-const phoneInput = () => h('input', { name: 'phone', type: 'tel', required: true, placeholder: 'מספר טלפון (חובה)', autocomplete: 'tel' });
-const noteInput = () => h('input', { name: 'note', placeholder: 'הערה לאחראי (לא חובה)' });
+/** שאלה לכל בית כנסת: מתי עושים בו את ההקהלה. */
+function timeField(v, required = true) {
+  const custom = !!v && !TIMES.includes(v);
+  const other = h('input', { name: 'other', placeholder: 'איזה זמן?', maxLength: 40, value: custom && v !== OTHER ? v : '', hidden: !custom });
+  const select = h('select', { name: 'time', required, onchange: e => { other.hidden = e.target.value !== OTHER; } },
+    h('option', { value: '', textContent: 'בחרו זמן…' }), [...TIMES, OTHER].map(t => h('option', { value: t, textContent: t, selected: t === (custom ? OTHER : v) })));
+  return h('label', { className: 'field' }, 'מתי לעשות שם את ההקהלה?', select, other);
+}
+const timeOf = v => v.time === OTHER ? v.other.trim() || OTHER : v.time;
 const values = f => Object.fromEntries(new FormData(f));
+const onSubmit = fn => e => { e.preventDefault(); fn(values(e.target), e); };
 const toggle = key => () => { open = open === key ? '' : key; render(); };
+const tabs = (items, current, pick) => Object.entries(items).map(([k, v]) => h('button', { ariaPressed: String(k === current), onclick: () => pick(k) }, v));
+const shulOf = id => data.shuls.find(s => s.id === id) || { name: '' };
+const hebrew = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const weekLabel = w => 'שבת ' + hebrew.format(new Date(w)) + ' (' + w.slice(8) + '.' + w.slice(5, 7) + ')';
+const weekSelect = () => h('select', { ariaLabel: 'איזו שבת', onchange: e => { week = e.target.value; render(); } },
+  data.weeks.map(w => h('option', { value: w, textContent: weekLabel(w), selected: w === week })));
+const tel = p => h('a', { className: 'tel', href: 'tel:' + p.replace(/[^\d+]/g, '') }, p);
 
-function assignmentRow(a) {
-  const el = h('div', { className: 'row' },
-    h('div', null, h('strong', null, a.person), a.time ? ' · ' + a.time : '', h('div', { className: 'sub ' + a.status }, LABEL[a.status])));
-  if (code) {
-    el.append(h('div', { className: 'btns' },
-      a.phone ? h('a', { className: 'tel', href: 'tel:' + a.phone }, a.phone) : '',
-      a.status !== 'confirmed' ? h('button', { onclick: () => act('adminStatus', { id: a.id, status: 'confirmed' }) }, 'אישור') : h('button', { onclick: () => act('adminStatus', { id: a.id, status: 'proposed' }) }, 'ביטול אישור'),
-      h('button', { onclick: () => confirm('למחוק את ' + a.person + '?') && act('adminDelete', { id: a.id }) }, 'מחיקה')));
-    if (a.note) el.append(h('div', { className: 'sub' }, 'הערה: ' + a.note));
-  } else if (a.status === 'proposed') {
-    el.append(h('button', { className: 'primary', onclick: toggle(a.id) }, 'זה אני'));
-    if (open === a.id) {
-      el.append(h('form', { onsubmit: e => { e.preventDefault(); const no = e.submitter.value === 'no';
-          act(no ? 'decline' : 'confirm', Object.assign(values(e.target), { id: a.id }), no ? 'עודכן, תודה' : 'השיבוץ אושר. יישר כוח!'); } },
-        phoneInput(), timeSelect(a.time), noteInput(),
-        h('div', { className: 'btns' }, h('button', { className: 'primary', value: 'yes' }, 'מאשר, אני שם'), h('button', { value: 'no' }, 'אני לא שם'))));
-    }
-  }
-  return el;
+/* ---------- השיבוץ שלי ---------- */
+
+function loginCard(askName) {
+  const names = [...new Set(data.assignments.filter(a => a.status === 'proposed').map(a => a.person))];
+  return h('div', { className: 'card' },
+    h('h3', null, 'כניסה'),
+    h('form', { onsubmit: onSubmit(async v => {
+      try {
+        phone = v.phone;
+        const d = await call('login', { name: v.name });
+        if (d.needName) { $('#mine').replaceChildren(loginCard(v.phone)); return; }
+        data = d; phone = d.me.phone; week = d.weeks[0]; localStorage.setItem('phone', phone); render();
+      } catch (e) { toast(e.message); }
+    }) },
+      h('input', { name: 'phone', type: 'tel', required: true, placeholder: 'מספר טלפון', autocomplete: 'tel', value: askName || '' }),
+      askName ? h('div', { className: 'sub' }, 'כניסה ראשונה: כתבו שם מלא, או בחרו מהרשימה') : '',
+      askName ? h('input', { name: 'name', required: true, placeholder: 'שם מלא', autocomplete: 'name' }) : '',
+      askName ? h('select', { ariaLabel: 'בחירת שם מהרשימה', onchange: e => { e.target.form.elements.name.value = e.target.value; } },
+        h('option', { value: '', textContent: 'השם שלי מופיע ברשימה…' }), names.map(n => h('option', { value: n, textContent: n }))) : '',
+      h('button', { className: 'primary' }, 'כניסה')));
 }
 
-function shulCard(s, list) {
-  const key = 'join:' + s.id;
+function reportBox(a) {
+  const r = data.reports.find(x => x.assignmentId === a.id && x.week === week);
+  const key = 'report:' + a.id;
+  if (r && open !== key) {
+    return h('div', { className: 'stack' },
+      h('div', { className: r.went ? 'done' : 'proposed' }, r.went ? '✓ דווח: הלכתי' + (r.participants ? ' · ' + r.participants + ' משתתפים' : '') : 'דווח: לא יצא'),
+      r.note ? h('div', { className: 'sub' }, r.note) : '',
+      h('button', { onclick: toggle(key) }, 'עריכת הדיווח'));
+  }
+  return h('form', { className: 'stack', onsubmit: onSubmit((v, e) =>
+      act('report', Object.assign(v, { id: a.id, week, went: e.submitter.value === 'yes' }), 'הדיווח נשמר. יישר כוח!')) },
+    h('input', { name: 'participants', type: 'number', min: 0, placeholder: 'כמה השתתפו? (לא חובה)', value: r && r.participants || '' }),
+    h('textarea', { name: 'note', rows: 2, placeholder: 'הערות או משוב (לא חובה)', value: r ? r.note : '' }),
+    h('div', { className: 'btns' }, h('button', { className: 'primary', value: 'yes' }, '✓ הלכתי'), h('button', { value: 'no' }, 'לא יצא')));
+}
+
+function myCard(a) {
+  const s = shulOf(a.shulId);
   const card = h('div', { className: 'card' },
     h('h3', null, s.name),
-    h('div', { className: 'sub' }, [s.area, s.address].filter(Boolean).join(' · ')),
-    code ? (s.gabbaim || []).map(g => h('div', { className: 'sub' }, 'גבאי: ' + g.name + ' ', g.phone ? h('a', { className: 'tel', href: 'tel:' + g.phone.replace(/[^\d+]/g, '') }, g.phone) : '')) : '',
-    code && s.note ? h('div', { className: 'sub proposed' }, 'לבדיקה: ' + s.note) : '',
-    list.map(assignmentRow));
-  const row = h('div', { className: 'row' }, h('span', { className: 'sub' }, list.some(a => a.status !== 'declined') ? '' : 'עדיין אין משובץ'),
-    h('button', { onclick: toggle(key) }, code ? '+ הוספת הצעה' : '+ אני הולך לכאן'));
-  card.append(row);
-  if (open === key) {
-    row.append(h('form', { onsubmit: e => { e.preventDefault(); act(code ? 'adminAdd' : 'join', Object.assign(values(e.target), { shulId: s.id }), 'נרשם. תודה!'); } },
-      h('input', { name: 'person', required: true, placeholder: 'שם מלא', autocomplete: 'name' }),
-      code ? '' : phoneInput(), timeSelect(''), code ? '' : noteInput(),
-      h('button', { className: 'primary' }, 'שמירה')));
+    h('div', { className: 'sub' }, [s.area, s.address].filter(Boolean).join(' · ')));
+  if (a.status === 'proposed') {
+    card.append(h('form', { className: 'stack', onsubmit: onSubmit((v, e) => e.submitter.value === 'yes'
+        ? act('confirm', { id: a.id, time: timeOf(v) }, 'השיבוץ אושר') : act('release', { id: a.id }, 'עודכן, תודה')) },
+      h('div', { className: 'proposed' }, 'הוצע לך. אתה הולך לכאן?'), timeField(a.time),
+      h('div', { className: 'btns' }, h('button', { className: 'primary', value: 'yes' }, 'כן, אני הולך'), h('button', { value: 'no', formNoValidate: true }, 'לא'))));
+  } else {
+    const key = 'time:' + a.id;
+    card.append(open === key
+      ? h('form', { onsubmit: onSubmit(v => act('confirm', { id: a.id, time: timeOf(v) }, 'הזמן עודכן')) }, timeField(a.time), h('button', { className: 'primary' }, 'שמירה'))
+      : h('div', { className: 'row' }, h('span', null, 'מתי: ', h('strong', null, a.time || 'עוד לא נבחר')), h('button', { onclick: toggle(key) }, a.time ? 'שינוי' : 'בחירה')),
+      reportBox(a), h('div', { className: 'row' }, h('button', { onclick: () => confirm('להסיר את ' + s.name + ' מהשיבוץ שלך?') && act('release', { id: a.id }) }, 'אני כבר לא הולך לכאן')));
   }
   return card;
 }
 
-function render() {
+function renderMine() {
+  if (!data.me) return $('#mine').replaceChildren(loginCard());
+  const list = data.assignments.filter(a => data.mine.includes(a.id) && a.status !== 'declined');
+  $('#mine').replaceChildren(
+    h('p', null, 'שלום ' + data.me.name),
+    list.some(a => a.status === 'confirmed') ? h('div', { className: 'card' }, h('div', { className: 'sub' }, 'הדיווח הוא על:'), weekSelect()) : '',
+    ...list.map(myCard),
+    list.length ? '' : h('p', null, 'עדיין אין לך בית כנסת.'),
+    h('div', { className: 'btns' },
+      h('button', { className: 'primary', onclick: () => { tab = 'all'; filter = 'free'; render(); } }, '+ בחירת בית כנסת'),
+      h('button', { onclick: () => { localStorage.removeItem('phone'); phone = ''; load(); } }, 'יציאה')));
+}
+
+/* ---------- כל בתי הכנסת ---------- */
+
+function shulCard(s, list) {
+  const isMine = list.some(a => data.me && data.mine.includes(a.id) && a.status !== 'declined');
+  const key = 'join:' + s.id;
+  const card = h('div', { className: 'card' },
+    h('h3', null, s.name),
+    h('div', { className: 'sub' }, [s.area, s.address].filter(Boolean).join(' · ')),
+    list.filter(a => a.status !== 'declined').map(a => h('div', { className: 'row' }, h('span', null, h('strong', null, a.person), a.time ? ' · ' + a.time : ''), h('span', { className: 'sub ' + a.status }, LABEL[a.status]))));
+  card.append(h('div', { className: 'row' },
+    h('span', { className: 'sub' }, list.some(a => a.status !== 'declined') ? '' : 'פנוי'),
+    isMine ? h('button', { onclick: () => { tab = 'mine'; render(); } }, 'בשיבוץ שלי ←')
+      : h('button', { onclick: data.me ? toggle(key) : () => { tab = 'mine'; render(); scrollTo(0, 0); toast('קודם נכנסים עם מספר טלפון'); } }, '+ אני הולך לכאן')));
+  if (open === key) {
+    card.append(h('form', { onsubmit: onSubmit(async v => { if (await act('join', { shulId: s.id, time: timeOf(v) }, 'נרשם. תודה!')) { tab = 'mine'; render(); scrollTo(0, 0); } }) },
+      timeField(''), h('button', { className: 'primary' }, 'אישור')));
+  }
+  return card;
+}
+
+function renderList() {
   const q = $('#q').value.trim();
-  $('#filters').replaceChildren(...Object.entries(FILTERS).map(([k, v]) =>
-    h('button', { ariaPressed: String(k === filter), onclick: () => { filter = k; render(); } }, v)));
+  $('#filters').replaceChildren(...tabs(FILTERS, filter, k => { filter = k; render(); }));
   const out = [];
   let area = null;
   for (const s of data.shuls) {
@@ -155,58 +230,114 @@ function render() {
   }
   if (!out.length) out.push(h('p', null, data.shuls.length ? 'לא נמצאו תוצאות.' : 'עדיין לא נטענו נתונים.'));
   $('#list').replaceChildren(...out);
-  renderAdmin();
+}
+
+/* ---------- אחראי ---------- */
+
+const reportOf = a => data.reports.find(r => r.assignmentId === a.id && r.week === week);
+const whatsapp = a => 'https://wa.me/972' + a.phone.slice(1) + '?text=' + encodeURIComponent('שלום ' + a.person + ', הלכת השבת ל' + shulOf(a.shulId).name + '? נשמח לדיווח: ' + location.origin);
+
+function weekCard() {
+  const active = data.assignments.filter(a => a.status === 'confirmed');
+  const went = active.filter(a => reportOf(a) && reportOf(a).went);
+  const no = active.filter(a => reportOf(a) && !reportOf(a).went);
+  const missing = active.filter(a => !reportOf(a));
+  const people = data.reports.filter(r => r.week === week && r.went).reduce((n, r) => n + r.participants, 0);
+  const row = (a, extra) => h('div', { className: 'row' }, h('span', null, h('strong', null, a.person), ' · ' + shulOf(a.shulId).name), extra);
+  return h('div', { className: 'card' }, h('h3', null, 'דיווחי השבוע'), weekSelect(),
+    h('div', { className: 'sub' }, `${went.length} הלכו · ${no.length} לא יצא · ${missing.length} לא דיווחו · ${people} משתתפים`),
+    went.concat(no).map(a => { const r = reportOf(a); return row(a, h('span', { className: r.went ? 'done' : 'proposed' }, r.went ? '✓ הלך' + (r.participants ? ' · ' + r.participants : '') : 'לא יצא', r.note ? h('div', { className: 'sub' }, r.note) : '')); }),
+    missing.map(a => row(a, a.phone ? h('a', { className: 'tel', href: whatsapp(a), target: '_blank', rel: 'noopener' }, 'תזכורת בוואטסאפ') : h('span', { className: 'sub' }, 'לא דיווח'))));
+}
+
+function adminShul(s) {
+  const key = 'add:' + s.id;
+  return h('div', { className: 'card' },
+    h('h3', null, s.name),
+    h('div', { className: 'sub' }, [s.area, s.address].filter(Boolean).join(' · ')),
+    (s.gabbaim || []).map(g => h('div', { className: 'sub' }, 'גבאי: ' + g.name + ' ', g.phone ? tel(g.phone) : '')),
+    s.note ? h('div', { className: 'sub proposed' }, 'לבדיקה: ' + s.note) : '',
+    data.assignments.filter(a => a.shulId === s.id).map(a => h('div', { className: 'row' },
+      h('div', null, h('strong', null, a.person), a.time ? ' · ' + a.time : '', h('div', { className: 'sub ' + a.status }, LABEL[a.status])),
+      h('div', { className: 'btns' }, a.phone ? tel(a.phone) : '',
+        h('button', { onclick: () => act('adminStatus', { id: a.id, status: a.status === 'confirmed' ? 'proposed' : 'confirmed' }) }, a.status === 'confirmed' ? 'ביטול אישור' : 'אישור'),
+        h('button', { onclick: () => confirm('למחוק את ' + a.person + '?') && act('adminDelete', { id: a.id }) }, 'מחיקה')))),
+    h('div', { className: 'row' }, h('button', { onclick: toggle(key) }, '+ הוספת הצעה')),
+    open === key ? h('form', { onsubmit: onSubmit(v => act('adminAdd', { shulId: s.id, person: v.person, time: timeOf(v) }, 'נוסף')) },
+      h('input', { name: 'person', required: true, placeholder: 'שם מלא' }), timeField('', false), h('button', { className: 'primary' }, 'שמירה')) : '');
 }
 
 function renderAdmin() {
-  const box = $('#admin');
-  box.hidden = !code;
-  if (!code) return;
-  if (box.firstChild && open !== 'newshul') { box.querySelector('.stats').textContent = stats(); return; }
+  const n = s => data.assignments.filter(a => a.status === s).length;
   const file = h('input', { type: 'file', accept: '.json', onchange: async e => {
     try {
       const parsed = JSON.parse(await e.target.files[0].text());
       const replace = data.shuls.length > 0;
-      if (!replace || confirm('הטעינה תחליף את כל הנתונים, כולל אישורים וטלפונים. להמשיך?')) await act('adminImport', { data: parsed, replace }, 'הנתונים נטענו');
+      if (!replace || confirm('הטעינה תחליף את כל הנתונים, כולל אישורים ודיווחים. להמשיך?')) await act('adminImport', { data: parsed, replace }, 'הנתונים נטענו');
     } catch (err) { toast('הקובץ לא תקין'); }
     e.target.value = '';
   } });
-  box.replaceChildren(h('div', { className: 'card' },
-    h('h3', null, 'ניהול'), h('div', { className: 'sub stats' }, stats()),
-    h('div', { className: 'btns' }, h('button', { onclick: exportCsv }, 'הורדה לאקסל'), h('button', { onclick: backup }, 'גיבוי'), h('button', { onclick: () => { code = ''; box.replaceChildren(); load(); } }, 'יציאה')),
-    h('label', { className: 'sub' }, 'טעינת קובץ נתונים', file),
-    h('form', { onsubmit: e => { e.preventDefault(); act('adminAdd', values(e.target), 'נוסף'); e.target.reset(); } },
-      h('input', { name: 'shulName', required: true, placeholder: 'הוספת בית כנסת: שם' }), h('input', { name: 'address', placeholder: 'כתובת' }), h('button', null, 'הוספה'))));
+  $('#admin').replaceChildren(weekCard(),
+    h('div', { className: 'card' }, h('h3', null, 'ניהול'),
+      h('div', { className: 'sub' }, `${data.shuls.length} בתי כנסת · ${n('confirmed')} מאושרים · ${n('proposed')} ממתינים · ${n('declined')} לא משובצים`),
+      h('div', { className: 'btns' }, h('button', { onclick: exportCsv }, 'הורדה לאקסל'), h('button', { onclick: backup }, 'גיבוי'), h('button', { onclick: () => { code = ''; tab = 'mine'; load(); } }, 'יציאה')),
+      h('label', { className: 'sub' }, 'טעינת קובץ נתונים', file),
+      h('form', { onsubmit: onSubmit(v => act('adminAdd', v, 'נוסף')) },
+        h('input', { name: 'shulName', required: true, placeholder: 'הוספת בית כנסת: שם' }), h('input', { name: 'address', placeholder: 'כתובת' }), h('button', null, 'הוספה')),
+      h('form', { onsubmit: onSubmit(v => act('adminForget', v, 'הכניסה אופסה')) },
+        h('input', { name: 'phone', type: 'tel', required: true, placeholder: 'איפוס כניסה: מספר טלפון' }), h('button', null, 'איפוס'))),
+    ...data.shuls.map(adminShul));
 }
-function stats() {
-  const n = s => data.assignments.filter(a => a.status === s).length;
-  return `${data.shuls.length} בתי כנסת · ${n('confirmed')} מאושרים · ${n('proposed')} ממתינים · ${n('declined')} לא משובצים`;
-}
+
 function download(name, type, content) {
   const a = h('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
   a.click(); URL.revokeObjectURL(a.href);
 }
-function exportCsv() {
+function csv(name, rows) {
   // תא שמתחיל ב- = + - @ מתפרש באקסל כנוסחה
-  const cell = v => { v = String(v || ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-  const rows = [['בית כנסת', 'אזור', 'כתובת', 'שם', 'מתי', 'מצב', 'טלפון', 'הערה']];
-  for (const s of data.shuls) {
-    const list = data.assignments.filter(a => a.shulId === s.id);
-    for (const a of list.length ? list : [{}]) rows.push([s.name, s.area, s.address, a.person, a.time, LABEL[a.status] || 'פנוי', a.phone, a.note]);
-  }
-  download('shabbat.csv', 'text/csv', '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'));
+  const cell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  download(name, 'text/csv', '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'));
 }
-const backup = () => download('shabbat-backup.json', 'application/json', JSON.stringify(data, null, 1));
+function exportCsv() {
+  csv('shibutz.csv', [['בית כנסת', 'אזור', 'כתובת', 'שם', 'מתי', 'מצב', 'טלפון'], ...data.shuls.flatMap(s => {
+    const list = data.assignments.filter(a => a.shulId === s.id);
+    return (list.length ? list : [{}]).map(a => [s.name, s.area, s.address, a.person, a.time, LABEL[a.status] || 'פנוי', a.phone]);
+  })]);
+  csv('divuchim.csv', [['שבת', 'שם', 'טלפון', 'בית כנסת', 'הלך', 'משתתפים', 'הערות'],
+    ...data.reports.map(r => [r.week, r.person, r.phone, shulOf(r.shulId).name, r.went ? 'כן' : 'לא', r.participants, r.note])]);
+}
+const backup = () => download('hakhel-backup.json', 'application/json', JSON.stringify(data, null, 1));
 
-async function load() { try { data = await call(code ? 'adminState' : 'state', {}); render(); } catch (e) { $('#list').textContent = e.message; } }
+/* ---------- כללי ---------- */
+
+function render() {
+  if (data.weeks && !data.weeks.includes(week)) week = data.weeks[0];
+  const items = { mine: 'השיבוץ שלי', all: 'כל בתי הכנסת' };
+  if (code) items.admin = 'אחראי';
+  $('#nav').replaceChildren(...tabs(items, tab, k => { tab = k; open = ''; if (k === 'admin' || code) load(); else render(); }));
+  $('#quotes').hidden = tab !== 'mine' || !!data.me;
+  for (const k of ['mine', 'all', 'admin']) $('#' + k).hidden = k !== tab;
+  if (tab === 'mine') renderMine();
+  if (tab === 'all') renderList();
+  if (tab === 'admin') renderAdmin();
+}
+
+async function load() {
+  try {
+    if (tab === 'admin') data = await call('adminState');
+    else if (phone) { const d = await call('login'); if (d.needName) { phone = ''; localStorage.removeItem('phone'); data = await call('state'); } else data = d; }
+    else data = await call('state');
+    render();
+  } catch (e) { $('#list').textContent = e.message; toast(e.message); }
+}
 $('#adminBtn').onclick = async () => {
   const c = prompt('קוד ניהול');
   if (!c) return;
   code = c;
-  try { data = await call('adminState', {}); filter = 'all'; render(); scrollTo(0, 0); }
+  try { data = await call('adminState'); tab = 'admin'; open = ''; render(); scrollTo(0, 0); }
   catch (e) { code = ''; toast(e.message); }
 };
-$('#q').oninput = render;
+$('#q').oninput = renderList;
 load();
 </script>
 </body>
