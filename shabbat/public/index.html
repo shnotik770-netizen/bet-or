@@ -15,7 +15,7 @@
   header { display:flex; align-items:center; gap:12px; background:linear-gradient(135deg,#2c368f,#3a3877); color:#fff; border-bottom:6px solid var(--gold); border-radius:16px; padding:14px; margin-bottom:14px; }
   header p { margin:0; color:#e4e6f8; font-size:.92rem; }
   header div { flex:1; }
-  header img { width:84px; height:84px; flex:none; align-self:flex-end; }
+  header img { width:84px; height:97px; flex:none; align-self:flex-end; }
   blockquote { margin:0 0 10px; padding:10px 14px; background:var(--card); border:1px solid var(--line); border-inline-start:4px solid var(--main); border-radius:12px; font-size:.95rem; }
   cite { display:block; margin-top:4px; color:var(--ink2); font-size:.8rem; font-style:normal; }
   h1 { font-size:1.4rem; margin:0 0 2px; }
@@ -54,7 +54,7 @@
       <h1>הקהלת קהילות</h1>
       <p>עפולה · שבתות בבתי הכנסת</p>
     </div>
-    <img src="/logo.png" alt="מטה הקהלת קהילות העולמי">
+    <img src="/logo.png" alt="הקהלת קהילות עפולה">
   </header>
   <div class="tabs" id="nav"></div>
   <div id="quotes">
@@ -120,6 +120,15 @@ const tabs = (items, current, pick) => Object.entries(items).map(([k, v]) => h('
 const shulOf = id => data.shuls.find(s => s.id === id) || { name: '' };
 const hebrew = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const weekLabel = w => 'שבת ' + hebrew.format(new Date(w)) + ' (' + w.slice(8) + '.' + w.slice(5, 7) + ')';
+const short = w => w.slice(8) + '.' + w.slice(5, 7);
+const past = a => !!a.only && a.only <= data.weeks[0];
+const skipsOf = a => a.skips || [];
+/** שבתות קרובות שבהן כל הקבועים של בית הכנסת הודיעו שלא יגיעו, ואין מחליף. */
+function vacancies(list) {
+  const regular = list.filter(a => a.status !== 'declined' && !a.only);
+  if (!regular.length) return [];
+  return data.upcoming.filter(w => regular.every(a => skipsOf(a).includes(w)) && !list.some(a => a.only === w && a.status === 'confirmed'));
+}
 const weekSelect = () => h('select', { ariaLabel: 'איזו שבת', onchange: e => { week = e.target.value; render(); } },
   data.weeks.map(w => h('option', { value: w, textContent: weekLabel(w), selected: w === week })));
 const tel = p => h('a', { className: 'tel', href: 'tel:' + p.replace(/[^\d+]/g, '') }, p);
@@ -147,7 +156,10 @@ function loginCard(askName) {
 }
 
 function reportBox(a) {
-  const r = data.reports.find(x => x.assignmentId === a.id && x.week === week);
+  if (a.only && a.only > data.weeks[0]) return h('div', { className: 'stack sub' }, 'הדיווח ייפתח אחרי השבת');
+  const w = a.only || week;
+  if (skipsOf(a).includes(w)) return h('div', { className: 'stack sub' }, 'בשבת שנבחרה הודעת שלא תגיע');
+  const r = data.reports.find(x => x.assignmentId === a.id && x.week === w);
   const key = 'report:' + a.id;
   if (r && open !== key) {
     return h('div', { className: 'stack' },
@@ -156,7 +168,7 @@ function reportBox(a) {
       h('button', { onclick: toggle(key) }, 'עריכת הדיווח'));
   }
   return h('form', { className: 'stack', onsubmit: onSubmit((v, e) =>
-      act('report', Object.assign(v, { id: a.id, week, went: e.submitter.value === 'yes' }), 'הדיווח נשמר. יישר כוח!')) },
+      act('report', Object.assign(v, { id: a.id, week: w, went: e.submitter.value === 'yes' }), 'הדיווח נשמר. יישר כוח!')) },
     h('input', { name: 'participants', type: 'number', min: 0, placeholder: 'כמה השתתפו? (לא חובה)', value: r && r.participants || '' }),
     h('textarea', { name: 'note', rows: 2, placeholder: 'הערות או משוב (לא חובה)', value: r ? r.note : '' }),
     h('div', { className: 'btns' }, h('button', { className: 'primary', value: 'yes' }, '✓ הלכתי'), h('button', { value: 'no' }, 'לא יצא')));
@@ -177,14 +189,32 @@ function myCard(a) {
     card.append(open === key
       ? h('form', { onsubmit: onSubmit(v => act('confirm', { id: a.id, time: timeOf(v) }, 'הזמן עודכן')) }, timeField(a.time), h('button', { className: 'primary' }, 'שמירה'))
       : h('div', { className: 'row' }, h('span', null, 'מתי: ', h('strong', null, a.time || 'עוד לא נבחר')), h('button', { onclick: toggle(key) }, a.time ? 'שינוי' : 'בחירה')),
-      reportBox(a), h('div', { className: 'row' }, h('button', { onclick: () => confirm('להסיר את ' + s.name + ' מהשיבוץ שלך?') && act('release', { id: a.id }) }, 'אני כבר לא הולך לכאן')));
+      reportBox(a), leaveBox(a, s));
   }
   return card;
 }
 
+/** עזיבה: חד־פעמית (שבת אחת) או קבועה. */
+function leaveBox(a, s) {
+  const remove = () => confirm('להסיר את ' + s.name + ' מהשיבוץ שלך' + (a.only ? '?' : ' לצמיתות?')) && act('release', { id: a.id });
+  if (a.only) return h('div', { className: 'row' }, h('span', { className: 'sub' }, 'חד־פעמי: ' + weekLabel(a.only)), past(a) ? '' : h('button', { onclick: remove }, 'ביטול'));
+  const key = 'leave:' + a.id;
+  const away = data.upcoming.filter(w => skipsOf(a).includes(w));
+  const box = h('div', { className: 'stack' },
+    away.map(w => h('div', { className: 'row' }, h('span', { className: 'proposed' }, 'לא אגיע ב' + weekLabel(w)), h('button', { onclick: () => act('skip', { id: a.id, week: w, away: false }, 'בוטל, אתה משובץ') }, 'בכל זאת אגיע'))),
+    h('button', { onclick: toggle(key) }, 'אני לא יכול ללכת…'));
+  if (open === key) {
+    box.append(h('form', { onsubmit: onSubmit(v => act('skip', { id: a.id, week: v.week }, 'עודכן. מישהו אחר יוכל להחליף')) },
+      h('label', { className: 'field' }, 'חד־פעמי, באיזו שבת?', h('select', { name: 'week' }, data.upcoming.map(w => h('option', { value: w, textContent: weekLabel(w) })))),
+      h('button', { className: 'primary' }, 'לא אגיע בשבת הזו'),
+      h('button', { type: 'button', onclick: remove }, 'עזיבה קבועה של בית הכנסת')));
+  }
+  return box;
+}
+
 function renderMine() {
   if (!data.me) return $('#mine').replaceChildren(loginCard());
-  const list = data.assignments.filter(a => data.mine.includes(a.id) && a.status !== 'declined');
+  const list = data.assignments.filter(a => data.mine.includes(a.id) && a.status !== 'declined' && !(a.only && a.only < data.weeks[3]));
   $('#mine').replaceChildren(
     h('p', null, 'שלום ' + data.me.name),
     list.some(a => a.status === 'confirmed') ? h('div', { className: 'card' }, h('div', { className: 'sub' }, 'הדיווח הוא על:'), weekSelect()) : '',
@@ -198,18 +228,31 @@ function renderMine() {
 /* ---------- כל בתי הכנסת ---------- */
 
 function shulCard(s, list) {
-  const isMine = list.some(a => data.me && data.mine.includes(a.id) && a.status !== 'declined');
+  const shown = list.filter(a => a.status !== 'declined' && !past(a));
+  const regular = shown.some(a => !a.only);
+  const isMine = shown.some(a => !a.only && data.me && data.mine.includes(a.id));
+  const free = vacancies(list);
   const key = 'join:' + s.id;
+  const start = pick => data.me ? () => { open = open === key + pick ? '' : key + pick; render(); }
+    : () => { tab = 'mine'; render(); scrollTo(0, 0); toast('קודם נכנסים עם מספר טלפון'); };
   const card = h('div', { className: 'card' },
     h('h3', null, s.name),
     h('div', { className: 'sub' }, [s.area, s.address].filter(Boolean).join(' · ')),
-    list.filter(a => a.status !== 'declined').map(a => h('div', { className: 'row' }, h('span', null, h('strong', null, a.person), a.time ? ' · ' + a.time : ''), h('span', { className: 'sub ' + a.status }, LABEL[a.status]))));
+    shown.map(a => h('div', { className: 'row' },
+      h('span', null, h('strong', null, a.person), a.time ? ' · ' + a.time : '', a.only ? h('div', { className: 'sub' }, 'חד־פעמי: ' + short(a.only)) : ''),
+      h('span', { className: 'sub ' + a.status }, LABEL[a.status]))),
+    free.map(w => h('div', { className: 'row' }, h('span', { className: 'proposed' }, 'צריך מחליף ב' + weekLabel(w)),
+      h('button', { onclick: start(w) }, 'אני אחליף'))));
   card.append(h('div', { className: 'row' },
-    h('span', { className: 'sub' }, list.some(a => a.status !== 'declined') ? '' : 'פנוי'),
+    h('span', { className: 'sub' }, regular ? '' : 'פנוי'),
     isMine ? h('button', { onclick: () => { tab = 'mine'; render(); } }, 'בשיבוץ שלי ←')
-      : h('button', { onclick: data.me ? toggle(key) : () => { tab = 'mine'; render(); scrollTo(0, 0); toast('קודם נכנסים עם מספר טלפון'); } }, '+ אני הולך לכאן')));
-  if (open === key) {
-    card.append(h('form', { onsubmit: onSubmit(async v => { if (await act('join', { shulId: s.id, time: timeOf(v) }, 'נרשם. תודה!')) { tab = 'mine'; render(); scrollTo(0, 0); } }) },
+      : h('button', { onclick: start('') }, '+ אני הולך לכאן')));
+  if (open.startsWith(key)) {
+    const pick = open.slice(key.length);
+    card.append(h('form', { onsubmit: onSubmit(async v => { if (await act('join', { shulId: s.id, time: timeOf(v), only: v.only }, 'נרשם. תודה!')) { tab = 'mine'; render(); scrollTo(0, 0); } }) },
+      h('label', { className: 'field' }, 'קבוע או חד־פעמי?', h('select', { name: 'only' },
+        h('option', { value: '', textContent: 'קבוע, כל שבת' }),
+        data.upcoming.map(w => h('option', { value: w, textContent: 'חד־פעמי: ' + weekLabel(w), selected: w === pick })))),
       timeField(''), h('button', { className: 'primary' }, 'אישור')));
   }
   return card;
@@ -222,7 +265,7 @@ function renderList() {
   let area = null;
   for (const s of data.shuls) {
     const list = data.assignments.filter(a => a.shulId === s.id);
-    const taken = list.some(a => a.status !== 'declined');
+    const taken = list.some(a => a.status !== 'declined' && !a.only) && !vacancies(list).length;
     // בחיפוש מחפשים בכל בתי הכנסת, בלי קשר לסינון
     if (q ? !(s.name + ' ' + list.map(a => a.person).join(' ')).includes(q) : filter === 'assigned' ? !taken : filter === 'free' ? taken : false) continue;
     if (s.area !== area) { area = s.area; if (area) out.push(h('h2', null, area)); }
@@ -238,7 +281,9 @@ const reportOf = a => data.reports.find(r => r.assignmentId === a.id && r.week =
 const whatsapp = a => 'https://wa.me/972' + a.phone.slice(1) + '?text=' + encodeURIComponent('שלום ' + a.person + ', הלכת השבת ל' + shulOf(a.shulId).name + '? נשמח לדיווח: ' + location.origin);
 
 function weekCard() {
-  const active = data.assignments.filter(a => a.status === 'confirmed');
+  const due = data.assignments.filter(a => a.status === 'confirmed' && (!a.only || a.only === week));
+  const away = due.filter(a => skipsOf(a).includes(week));
+  const active = due.filter(a => !skipsOf(a).includes(week));
   const went = active.filter(a => reportOf(a) && reportOf(a).went);
   const no = active.filter(a => reportOf(a) && !reportOf(a).went);
   const missing = active.filter(a => !reportOf(a));
@@ -247,6 +292,7 @@ function weekCard() {
   return h('div', { className: 'card' }, h('h3', null, 'דיווחי השבוע'), weekSelect(),
     h('div', { className: 'sub' }, `${went.length} הלכו · ${no.length} לא יצא · ${missing.length} לא דיווחו · ${people} משתתפים`),
     went.concat(no).map(a => { const r = reportOf(a); return row(a, h('span', { className: r.went ? 'done' : 'proposed' }, r.went ? '✓ הלך' + (r.participants ? ' · ' + r.participants : '') : 'לא יצא', r.note ? h('div', { className: 'sub' }, r.note) : '')); }),
+    away.map(a => row(a, h('span', { className: 'sub' }, 'הודיע שלא מגיע'))),
     missing.map(a => row(a, a.phone ? h('a', { className: 'tel', href: whatsapp(a), target: '_blank', rel: 'noopener' }, 'תזכורת בוואטסאפ') : h('span', { className: 'sub' }, 'לא דיווח'))));
 }
 
@@ -258,7 +304,7 @@ function adminShul(s) {
     (s.gabbaim || []).map(g => h('div', { className: 'sub' }, 'גבאי: ' + g.name + ' ', g.phone ? tel(g.phone) : '')),
     s.note ? h('div', { className: 'sub proposed' }, 'לבדיקה: ' + s.note) : '',
     data.assignments.filter(a => a.shulId === s.id).map(a => h('div', { className: 'row' },
-      h('div', null, h('strong', null, a.person), a.time ? ' · ' + a.time : '', h('div', { className: 'sub ' + a.status }, LABEL[a.status])),
+      h('div', null, h('strong', null, a.person), a.time ? ' · ' + a.time : '', h('div', { className: 'sub ' + a.status }, LABEL[a.status] + (a.only ? ' · חד־פעמי ' + short(a.only) : ''), skipsOf(a).filter(w => w > data.weeks[0]).map(w => ' · לא מגיע ' + short(w)))),
       h('div', { className: 'btns' }, a.phone ? tel(a.phone) : '',
         h('button', { onclick: () => act('adminStatus', { id: a.id, status: a.status === 'confirmed' ? 'proposed' : 'confirmed' }) }, a.status === 'confirmed' ? 'ביטול אישור' : 'אישור'),
         h('button', { onclick: () => confirm('למחוק את ' + a.person + '?') && act('adminDelete', { id: a.id }) }, 'מחיקה')))),
@@ -299,9 +345,9 @@ function csv(name, rows) {
   download(name, 'text/csv', '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'));
 }
 function exportCsv() {
-  csv('shibutz.csv', [['בית כנסת', 'אזור', 'כתובת', 'שם', 'מתי', 'מצב', 'טלפון'], ...data.shuls.flatMap(s => {
+  csv('shibutz.csv', [['בית כנסת', 'אזור', 'כתובת', 'שם', 'מתי', 'מצב', 'טלפון', 'חד־פעמי'], ...data.shuls.flatMap(s => {
     const list = data.assignments.filter(a => a.shulId === s.id);
-    return (list.length ? list : [{}]).map(a => [s.name, s.area, s.address, a.person, a.time, LABEL[a.status] || 'פנוי', a.phone]);
+    return (list.length ? list : [{}]).map(a => [s.name, s.area, s.address, a.person, a.time, LABEL[a.status] || 'פנוי', a.phone, a.only]);
   })]);
   csv('divuchim.csv', [['שבת', 'שם', 'טלפון', 'בית כנסת', 'הלך', 'משתתפים', 'הערות'],
     ...data.reports.map(r => [r.week, r.person, r.phone, shulOf(r.shulId).name, r.went ? 'כן' : 'לא', r.participants, r.note])]);

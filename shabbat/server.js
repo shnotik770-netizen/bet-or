@@ -58,6 +58,11 @@ function weeks() {
   return [0, 1, 2, 3].map(i => new Date(d - i * 7 * 86400e3).toISOString().slice(0, 10));
 }
 
+/** ארבע השבתות הבאות (מהקרובה). */
+const upcoming = () => [1, 2, 3, 4].map(i => new Date(Date.parse(weeks()[0]) + i * 7 * 86400e3).toISOString().slice(0, 10));
+/** שיבוץ חד־פעמי שעבר לפני יותר מארבע שבתות. */
+const expired = a => !!a.only && a.only < weeks()[3];
+
 /* הזיהוי הוא מספר הטלפון, בלי סיסמה. */
 function who(b) {
   const p = phone(b.phone);
@@ -68,7 +73,7 @@ const mine = (a, me) => a.phone === me.phone || (a.status === 'proposed' && a.pe
 /** המסך האישי: בתי הכנסת שלי והדיווחים שלי. */
 function myState(me) {
   return Object.assign(publicState(), {
-    me, weeks: weeks(),
+    me,
     mine: db.assignments.filter(a => mine(a, me)).map(a => a.id),
     reports: db.reports.filter(r => r.phone === me.phone),
   });
@@ -78,13 +83,14 @@ function myAssignment(b, me) {
   need(mine(a, me), 'השיבוץ רשום על שם אחר. פנו לאחראי');
   return a;
 }
-const adminData = () => Object.assign({ weeks: weeks() }, db);
+const adminData = () => Object.assign({ weeks: weeks(), upcoming: upcoming() }, db);
 
 /** מה שכל גולש רואה: בלי טלפונים, גבאים והערות להנהלה. */
 function publicState() {
   return {
     shuls: db.shuls.map(s => ({ id: s.id, name: s.name, area: s.area, address: s.address })),
-    assignments: db.assignments.map(a => ({ id: a.id, shulId: a.shulId, person: a.person, time: a.time, status: a.status })),
+    assignments: db.assignments.filter(a => !expired(a)).map(a => ({ id: a.id, shulId: a.shulId, person: a.person, time: a.time, status: a.status, only: a.only, skips: a.skips })),
+    weeks: weeks(), upcoming: upcoming(),
   };
 }
 
@@ -119,13 +125,25 @@ const api = {
   join(b) {
     const me = who(b), s = findShul(b.shulId);
     need(time(b.time), 'נא לבחור מתי');
-    const old = db.assignments.find(a => a.shulId === s.id && mine(a, me));
+    const only = text(b.only, 10);
+    need(!only || upcoming().includes(only), 'אפשר לבחור רק אחת מארבע השבתות הבאות');
+    const old = db.assignments.find(a => a.shulId === s.id && mine(a, me) && (a.only || '') === only);
     const rec = { status: 'confirmed', phone: me.phone, time: time(b.time), at: new Date().toISOString() };
     if (old) Object.assign(old, rec);
     else {
-      need(db.assignments.length < 2000, 'לא ניתן להוסיף עוד');
-      db.assignments.push(Object.assign({ id: id(), shulId: s.id, person: me.name, note: '' }, rec));
+      need(db.assignments.length < 5000, 'לא ניתן להוסיף עוד');
+      db.assignments.push(Object.assign({ id: id(), shulId: s.id, person: me.name, note: '' }, only ? { only } : {}, rec));
     }
+    save();
+    return myState(me);
+  },
+  /* היעדרות חד־פעמית משיבוץ קבוע (away=false מבטל אותה). */
+  skip(b) {
+    const me = who(b), a = myAssignment(b, me);
+    need(a.status === 'confirmed' && !a.only, 'אפשר רק בשיבוץ קבוע ומאושר');
+    need(upcoming().includes(b.week), 'אפשר לבחור רק אחת מארבע השבתות הבאות');
+    a.skips = (a.skips || []).filter(w => w !== b.week && w >= weeks()[3]);
+    if (b.away !== false) a.skips.push(b.week);
     save();
     return myState(me);
   },
@@ -134,6 +152,7 @@ const api = {
     need(a.status === 'confirmed', 'קודם יש לאשר את השיבוץ');
     need(weeks().includes(b.week), 'אפשר לדווח רק על ארבע השבתות האחרונות');
     need(typeof b.went === 'boolean', 'נא לבחור אם הלכתם');
+    need(a.only ? a.only === b.week : !(a.skips || []).includes(b.week), 'בשבת הזו לא היית משובץ כאן');
     const n = Math.min(Math.max(parseInt(b.participants, 10) || 0, 0), 9999);
     const r = { assignmentId: a.id, shulId: a.shulId, person: me.name, phone: me.phone, week: b.week, went: b.went, participants: b.went ? n : 0, note: text(b.note, 1000), at: new Date().toISOString() };
     const i = db.reports.findIndex(x => x.assignmentId === r.assignmentId && x.week === r.week && x.phone === r.phone);
@@ -189,6 +208,7 @@ const api = {
       person: need(text(a.person), 'שיבוץ בלי שם'), time: time(a.time),
       status: ['confirmed', 'declined'].includes(a.status) ? a.status : 'proposed',
       phone: text(a.phone), note: text(a.note, 300), at: text(a.at),
+      ...(a.only ? { only: text(a.only, 10) } : {}), ...(a.skips ? { skips: a.skips.map(w => text(w, 10)) } : {}),
     }));
     const people = {};
     for (const [p, n] of Object.entries(d.people || {})) if (/^0\d{8,9}$/.test(p)) people[p] = text(n);
