@@ -68,22 +68,21 @@ function dashboard() {
     const places = new Map();
     for (const r of db.reports) {
       if (r.week !== d.date || !r.went || !shulName.has(r.shulId)) continue;
-      const p = places.get(r.shulId) || { shul: shulName.get(r.shulId), names: new Set(), participants: 0 };
+      const p = places.get(r.shulId) || { id: r.shulId, shul: shulName.get(r.shulId), names: new Set() };
       [r.person, ...(r.with || [])].forEach(n => p.names.add(n));
-      p.participants = Math.max(p.participants, r.participants);
       places.set(r.shulId, p);
     }
-    const list = [...places.values()].map(p => ({ shul: p.shul, names: [...p.names], participants: p.participants }));
+    const list = [...places.values()].map(p => ({ id: p.id, shul: p.shul, names: [...p.names] }));
     const goers = new Set(list.flatMap(p => p.names));
     goers.forEach(n => count.set(n, (count.get(n) || 0) + 1));
-    return { date: d.date, label: d.label, hebrew: d.hebrew, goers: goers.size, participants: list.reduce((s, p) => s + p.participants, 0), list };
+    return { date: d.date, label: d.label, hebrew: d.hebrew, goers: goers.size, list };
   });
   return {
     days: out,
     totals: {
       visits: out.reduce((s, d) => s + d.list.length, 0),
       people: count.size,
-      participants: out.reduce((s, d) => s + d.participants, 0),
+      shuls: new Set(out.flatMap(d => d.list.map(p => p.id))).size,
     },
     leaders: [...count].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'he')).slice(0, 10),
   };

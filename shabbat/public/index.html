@@ -164,23 +164,24 @@ function renderHome() {
   const b = data.dashboard;
   if (!b) return;
   const stat = (n, t) => h('div', { className: 'stat' }, h('strong', null, String(n)), h('span', null, t));
-  const max = Math.max(1, ...b.days.map(d => d.goers));
+  const max = Math.max(1, ...b.days.map(d => d.list.length));
+  const shuls = n => n === 1 ? 'בית כנסת אחד' : n + ' בתי כנסת';
   const medals = ['🥇', '🥈', '🥉'];
   const next = data.upcoming[0];
   $('#home').replaceChildren(
     h('h2', null, 'סיכום החודש האחרון'),
-    h('div', { className: 'stats' }, stat(b.totals.visits, 'הקהלות'), stat(b.totals.people, 'אנשים שהלכו'), stat(b.totals.participants, 'משתתפים')),
-    h('div', { className: 'card' }, h('h3', null, 'כמה הלכו בכל שבת וחג'),
+    h('div', { className: 'stats' }, stat(b.totals.shuls, 'בתי כנסת'), stat(b.totals.visits, 'הקהלות'), stat(b.totals.people, 'אנשים שהלכו')),
+    h('div', { className: 'card' }, h('h3', null, 'בתי כנסת בכל שבת וחג'),
       b.days.map(d => h('div', { className: 'bar' },
-        h('div', { className: 'barhead' }, h('span', null, d.label, h('span', { className: 'sub' }, ' ' + short(d.date))), h('span', { className: 'sub' }, `${d.goers} הלכו · ${d.participants} משתתפים`)),
-        h('div', { className: 'track' }, h('div', { className: 'fill', style: `width:${100 * d.goers / max}%` }))))),
+        h('div', { className: 'barhead' }, h('span', null, d.label, h('span', { className: 'sub' }, ' ' + short(d.date))), h('span', { className: 'sub' }, `${shuls(d.list.length)} · ${d.goers} הלכו`)),
+        h('div', { className: 'track' }, h('div', { className: 'fill', style: `width:${100 * d.list.length / max}%` }))))),
     h('div', { className: 'card' }, h('h3', null, '🏆 המובילים בהקהלות'),
       b.leaders.length ? b.leaders.map((l, i) => h('div', { className: 'row' }, h('span', null, (medals[i] || i + 1 + '.') + ' ', h('strong', null, l.name)), h('span', { className: 'sub' }, l.n === 1 ? 'פעם אחת' : l.n + ' פעמים')))
         : h('p', null, 'עדיין אין דיווחים. מי יהיה הראשון?')),
     h('div', { className: 'card' }, h('h3', null, 'מי הלך ואיפה'),
       b.days.some(d => d.list.length) ? b.days.filter(d => d.list.length).map((d, i) => h('details', { open: i === 0 },
           h('summary', null, d.label + ' · ' + d.hebrew),
-          d.list.map(p => h('div', { className: 'row' }, h('span', null, h('strong', null, p.shul), h('div', { className: 'sub' }, p.names.join(', '))), p.participants ? h('span', { className: 'sub' }, p.participants + ' משתתפים') : ''))))
+          d.list.map(p => h('div', { className: 'row' }, h('span', null, h('strong', null, p.shul), h('div', { className: 'sub' }, p.names.join(', ')))))))
         : h('p', null, 'כאן יופיעו הדיווחים.')),
     next ? h('p', { className: 'sub center' }, `הדיווח על ${next.label} ייפתח בצאת השבת או החג`) : '',
     h('div', { className: 'entry' },
