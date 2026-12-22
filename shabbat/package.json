@@ -1,0 +1,8 @@
+{
+  "name": "shabbat-shuls",
+  "version": "1.0.0",
+  "private": true,
+  "description": "שיבוץ שבתות בבתי הכנסת – קהילת חב\"ד עפולה",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" }
+}

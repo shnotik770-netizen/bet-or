@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>שבתות בבתי הכנסת · חב"ד עפולה</title>
+<style>
+  :root { --bg:#f5f3ee; --card:#fff; --ink:#1f2a37; --ink2:#667085; --line:#e4e0d6; --main:#1f4e5f; --ok:#2e7d4f; --wait:#a86a12; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14181d; --card:#1d232b; --ink:#eef1f4; --ink2:#9aa4b2; --line:#303844; --main:#4f98ad; --ok:#6cc48d; --wait:#e0a952; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, "Segoe UI", Arial, sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 2px; }
+  h2 { font-size:1rem; margin:22px 0 8px; color:var(--ink2); }
+  p { margin:0 0 12px; color:var(--ink2); }
+  input, select, button, textarea { font:inherit; color:inherit; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:var(--card); }
+  input, select, textarea { width:100%; }
+  button { cursor:pointer; }
+  button.primary { background:var(--main); border-color:var(--main); color:#fff; font-weight:600; }
+  .tabs { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
+  .tabs button[aria-pressed="true"] { border-color:var(--main); box-shadow:inset 0 0 0 1px var(--main); font-weight:600; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
+  .card h3 { margin:0; font-size:1.05rem; }
+  .sub { color:var(--ink2); font-size:.85rem; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 0 0; margin-top:9px; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .confirmed { color:var(--ok); font-weight:600; }
+  .proposed { color:var(--wait); }
+  .declined { color:var(--ink2); text-decoration:line-through; }
+  form { display:grid; gap:8px; width:100%; margin-top:8px; }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; }
+  .err { color:#c0392b; }
+  a.tel { color:var(--main); direction:ltr; unicode-bidi:isolate; }
+  footer { text-align:center; margin:28px 0; }
+  footer button { font-size:.85rem; color:var(--ink2); }
+  #toast { position:fixed; bottom:16px; inset-inline:16px; max-width:600px; margin:auto; background:var(--main); color:#fff; padding:12px 16px; border-radius:12px; text-align:center; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>שבתות בבתי הכנסת</h1>
+  <p>קהילת חב"ד עפולה. חפשו את השם שלכם או את בית הכנסת, ואשרו את השיבוץ.</p>
+  <input id="q" type="search" placeholder="חיפוש לפי שם או בית כנסת" aria-label="חיפוש">
+  <div class="tabs" id="filters"></div>
+  <div id="admin" hidden></div>
+  <div id="list"><p>טוען…</p></div>
+  <footer><button id="adminBtn">כניסת אחראי</button></footer>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+const TIMES = ['', 'אחרי שחרית', 'סעודה שלישית', 'אחר'];
+const LABEL = { proposed: 'ממתין לאישור', confirmed: 'מאושר ✓', declined: 'לא משובץ' };
+const FILTERS = { all: 'הכול', assigned: 'עם שיבוץ', free: 'פנויים' };
+let data = { shuls: [], assignments: [] }, code = '', filter = 'assigned', open = '';
+const $ = s => document.querySelector(s);
+
+/** בניית אלמנטים בלי innerHTML, כדי ששמות שהוקלדו לא יהפכו לקוד. */
+function h(tag, props, ...kids) {
+  const el = Object.assign(document.createElement(tag), props || {});
+  el.append(...kids.flat().filter(k => k || k === 0));
+  return el;
+}
+async function call(name, body) {
+  const r = await fetch('/api/' + name, { method: 'POST', body: JSON.stringify(Object.assign(code ? { code } : {}, body)) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error);
+  return d;
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(t.timer); t.timer = setTimeout(() => t.hidden = true, 4000); }
+async function act(name, body, msg) {
+  try { data = await call(name, body); open = ''; render(); if (msg) toast(msg); }
+  catch (e) { toast(e.message); }
+}
+const timeSelect = v => h('select', { name: 'time', ariaLabel: 'מתי' }, TIMES.map(t => h('option', { value: t, textContent: t || 'מתי? (לא חובה)', selected: t === v })));
+const phoneInput = () => h('input', { name: 'phone', type: 'tel', required: true, placeholder: 'מספר טלפון (חובה)', autocomplete: 'tel' });
+const noteInput = () => h('input', { name: 'note', placeholder: 'הערה לאחראי (לא חובה)' });
+const values = f => Object.fromEntries(new FormData(f));
+const toggle = key => () => { open = open === key ? '' : key; render(); };
+
+function assignmentRow(a) {
+  const el = h('div', { className: 'row' },
+    h('div', null, h('strong', null, a.person), a.time ? ' · ' + a.time : '', h('div', { className: 'sub ' + a.status }, LABEL[a.status])));
+  if (code) {
+    el.append(h('div', { className: 'btns' },
+      a.phone ? h('a', { className: 'tel', href: 'tel:' + a.phone }, a.phone) : '',
+      a.status !== 'confirmed' ? h('button', { onclick: () => act('adminStatus', { id: a.id, status: 'confirmed' }) }, 'אישור') : h('button', { onclick: () => act('adminStatus', { id: a.id, status: 'proposed' }) }, 'ביטול אישור'),
+      h('button', { onclick: () => confirm('למחוק את ' + a.person + '?') && act('adminDelete', { id: a.id }) }, 'מחיקה')));
+    if (a.note) el.append(h('div', { className: 'sub' }, 'הערה: ' + a.note));
+  } else if (a.status === 'proposed') {
+    el.append(h('button', { className: 'primary', onclick: toggle(a.id) }, 'זה אני'));
+    if (open === a.id) {
+      el.append(h('form', { onsubmit: e => { e.preventDefault(); const no = e.submitter.value === 'no';
+          act(no ? 'decline' : 'confirm', Object.assign(values(e.target), { id: a.id }), no ? 'עודכן, תודה' : 'השיבוץ אושר. יישר כוח!'); } },
+        phoneInput(), timeSelect(a.time), noteInput(),
+        h('div', { className: 'btns' }, h('button', { className: 'primary', value: 'yes' }, 'מאשר, אני שם'), h('button', { value: 'no' }, 'אני לא שם'))));
+    }
+  }
+  return el;
+}
+
+function shulCard(s, list) {
+  const key = 'join:' + s.id;
+  const card = h('div', { className: 'card' },
+    h('h3', null, s.name),
+    h('div', { className: 'sub' }, [s.area, s.address].filter(Boolean).join(' · ')),
+    code ? (s.gabbaim || []).map(g => h('div', { className: 'sub' }, 'גבאי: ' + g.name + ' ', g.phone ? h('a', { className: 'tel', href: 'tel:' + g.phone.replace(/[^\d+]/g, '') }, g.phone) : '')) : '',
+    code && s.note ? h('div', { className: 'sub proposed' }, 'לבדיקה: ' + s.note) : '',
+    list.map(assignmentRow));
+  const row = h('div', { className: 'row' }, h('span', { className: 'sub' }, list.some(a => a.status !== 'declined') ? '' : 'עדיין אין משובץ'),
+    h('button', { onclick: toggle(key) }, code ? '+ הוספת הצעה' : '+ אני הולך לכאן'));
+  card.append(row);
+  if (open === key) {
+    row.append(h('form', { onsubmit: e => { e.preventDefault(); act(code ? 'adminAdd' : 'join', Object.assign(values(e.target), { shulId: s.id }), 'נרשם. תודה!'); } },
+      h('input', { name: 'person', required: true, placeholder: 'שם מלא', autocomplete: 'name' }),
+      code ? '' : phoneInput(), timeSelect(''), code ? '' : noteInput(),
+      h('button', { className: 'primary' }, 'שמירה')));
+  }
+  return card;
+}
+
+function render() {
+  const q = $('#q').value.trim();
+  $('#filters').replaceChildren(...Object.entries(FILTERS).map(([k, v]) =>
+    h('button', { ariaPressed: String(k === filter), onclick: () => { filter = k; render(); } }, v)));
+  const out = [];
+  let area = null;
+  for (const s of data.shuls) {
+    const list = data.assignments.filter(a => a.shulId === s.id);
+    const taken = list.some(a => a.status !== 'declined');
+    // בחיפוש מחפשים בכל בתי הכנסת, בלי קשר לסינון
+    if (q ? !(s.name + ' ' + list.map(a => a.person).join(' ')).includes(q) : filter === 'assigned' ? !taken : filter === 'free' ? taken : false) continue;
+    if (s.area !== area) { area = s.area; if (area) out.push(h('h2', null, area)); }
+    out.push(shulCard(s, list));
+  }
+  if (!out.length) out.push(h('p', null, data.shuls.length ? 'לא נמצאו תוצאות.' : 'עדיין לא נטענו נתונים.'));
+  $('#list').replaceChildren(...out);
+  renderAdmin();
+}
+
+function renderAdmin() {
+  const box = $('#admin');
+  box.hidden = !code;
+  if (!code) return;
+  if (box.firstChild && open !== 'newshul') { box.querySelector('.stats').textContent = stats(); return; }
+  const file = h('input', { type: 'file', accept: '.json', onchange: async e => {
+    try {
+      const parsed = JSON.parse(await e.target.files[0].text());
+      const replace = data.shuls.length > 0;
+      if (!replace || confirm('הטעינה תחליף את כל הנתונים, כולל אישורים וטלפונים. להמשיך?')) await act('adminImport', { data: parsed, replace }, 'הנתונים נטענו');
+    } catch (err) { toast('הקובץ לא תקין'); }
+    e.target.value = '';
+  } });
+  box.replaceChildren(h('div', { className: 'card' },
+    h('h3', null, 'ניהול'), h('div', { className: 'sub stats' }, stats()),
+    h('div', { className: 'btns' }, h('button', { onclick: exportCsv }, 'הורדה לאקסל'), h('button', { onclick: backup }, 'גיבוי'), h('button', { onclick: () => { code = ''; box.replaceChildren(); load(); } }, 'יציאה')),
+    h('label', { className: 'sub' }, 'טעינת קובץ נתונים', file),
+    h('form', { onsubmit: e => { e.preventDefault(); act('adminAdd', values(e.target), 'נוסף'); e.target.reset(); } },
+      h('input', { name: 'shulName', required: true, placeholder: 'הוספת בית כנסת: שם' }), h('input', { name: 'address', placeholder: 'כתובת' }), h('button', null, 'הוספה'))));
+}
+function stats() {
+  const n = s => data.assignments.filter(a => a.status === s).length;
+  return `${data.shuls.length} בתי כנסת · ${n('confirmed')} מאושרים · ${n('proposed')} ממתינים · ${n('declined')} לא משובצים`;
+}
+function download(name, type, content) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+function exportCsv() {
+  // תא שמתחיל ב- = + - @ מתפרש באקסל כנוסחה
+  const cell = v => { v = String(v || ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const rows = [['בית כנסת', 'אזור', 'כתובת', 'שם', 'מתי', 'מצב', 'טלפון', 'הערה']];
+  for (const s of data.shuls) {
+    const list = data.assignments.filter(a => a.shulId === s.id);
+    for (const a of list.length ? list : [{}]) rows.push([s.name, s.area, s.address, a.person, a.time, LABEL[a.status] || 'פנוי', a.phone, a.note]);
+  }
+  download('shabbat.csv', 'text/csv', '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'));
+}
+const backup = () => download('shabbat-backup.json', 'application/json', JSON.stringify(data, null, 1));
+
+async function load() { try { data = await call(code ? 'adminState' : 'state', {}); render(); } catch (e) { $('#list').textContent = e.message; } }
+$('#adminBtn').onclick = async () => {
+  const c = prompt('קוד ניהול');
+  if (!c) return;
+  code = c;
+  try { data = await call('adminState', {}); filter = 'all'; render(); scrollTo(0, 0); }
+  catch (e) { code = ''; toast(e.message); }
+};
+$('#q').oninput = render;
+load();
+</script>
+</body>
+</html>
