@@ -3,6 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "description": "הקהלת קהילות – שיבוץ שבתות בבתי הכנסת – קהילת חב\"ד עפולה",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" }
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@hebcal/core": "^6.17.2"
+  }
 }

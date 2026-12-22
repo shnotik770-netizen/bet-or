@@ -35,6 +35,20 @@
   .proposed { color:var(--wait); }
   .declined { color:var(--ink2); text-decoration:line-through; }
   .field { display:grid; gap:4px; font-weight:600; font-size:.92rem; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+  .stat { background:linear-gradient(135deg,#2c368f,#3a3877); color:#fff; border-bottom:4px solid var(--gold); border-radius:14px; padding:12px 6px; text-align:center; }
+  .stat strong { display:block; font-size:1.9rem; line-height:1.1; }
+  .stat span { font-size:.8rem; }
+  .bar { margin-top:10px; }
+  .barhead { display:flex; justify-content:space-between; gap:8px; font-size:.92rem; }
+  .track { height:9px; border-radius:9px; background:var(--line); overflow:hidden; margin-top:4px; }
+  .fill { height:100%; background:var(--gold); border-radius:9px; }
+  details { margin-top:8px; }
+  summary { cursor:pointer; font-weight:600; }
+  .entry { display:grid; gap:8px; margin:14px 0 18px; }
+  .entry button { padding:14px; font-size:1.05rem; }
+  .center { text-align:center; }
+  .stack-plain { display:grid; gap:6px; }
   .done { color:var(--ok); font-weight:600; }
   .stack { display:grid; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
   form { display:grid; gap:8px; width:100%; margin-top:8px; }
@@ -57,6 +71,14 @@
     <img src="/logo.png" alt="הקהלת קהילות עפולה">
   </header>
   <div class="tabs" id="nav"></div>
+  <div id="home"><p>טוען…</p></div>
+  <div id="mine"></div>
+  <div id="all">
+  <input id="q" type="search" placeholder="חיפוש לפי שם או בית כנסת" aria-label="חיפוש">
+  <div class="tabs" id="filters"></div>
+  <div id="list"><p>טוען…</p></div>
+  </div>
+  <div id="admin"></div>
   <div id="quotes">
   <blockquote>
     "אם אכן, היו כולם יוצאים לאחר ההתוועדות והיו הולכים להפיץ את המעיינות, לחזור דא"ח בבתי כנסיות ובישיבות, הי' המשיח כבר מגיע! וכשיעשו זאת יבוא משיח תיכף ומיד!"
@@ -67,14 +89,6 @@
     <cite>ילקוט שמעוני, ריש פרשת ויקהל</cite>
   </blockquote>
   </div>
-  <div id="mine"></div>
-  <div id="all">
-  <input id="q" type="search" placeholder="חיפוש לפי שם או בית כנסת" aria-label="חיפוש">
-  <div class="tabs" id="filters"></div>
-  <div id="list"><p>טוען…</p></div>
-  </div>
-  <div id="admin"></div>
-  <footer><button id="adminBtn">כניסת אחראי</button></footer>
 </main>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -82,7 +96,7 @@ const TIMES = ['קבלת שבת', 'אחרי שחרית', 'סעודה שלישי�
 const OTHER = 'זמן אחר';
 const LABEL = { proposed: 'ממתין לאישור', confirmed: 'מאושר ✓', declined: 'לא משובץ' };
 const FILTERS = { all: 'הכול', assigned: 'עם שיבוץ', free: 'פנויים' };
-let data = { shuls: [], assignments: [] }, code = '', tab = 'mine', filter = 'all', week = '', open = '';
+let data = { shuls: [], assignments: [] }, code = '', tab = 'home', filter = 'all', week = '', open = '';
 let phone = localStorage.getItem('phone') || '';
 const $ = s => document.querySelector(s);
 
@@ -119,19 +133,61 @@ const toggle = key => () => { open = open === key ? '' : key; render(); };
 const tabs = (items, current, pick) => Object.entries(items).map(([k, v]) => h('button', { ariaPressed: String(k === current), onclick: () => pick(k) }, v));
 const shulOf = id => data.shuls.find(s => s.id === id) || { name: '' };
 const hebrew = new Intl.DateTimeFormat('he-IL-u-ca-hebrew', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-const weekLabel = w => 'שבת ' + hebrew.format(new Date(w)) + ' (' + w.slice(8) + '.' + w.slice(5, 7) + ')';
 const short = w => w.slice(8) + '.' + w.slice(5, 7);
-const past = a => !!a.only && a.only <= data.weeks[0];
+const past = a => !!a.only && !!data.days[0] && a.only <= data.days[0].date;
+const stale = a => !!a.only && a.only < data.days[data.days.length - 1].date;
+const allDays = () => data.days.concat(data.upcoming);
+const weekLabel = w => { const d = allDays().find(x => x.date === w); return d ? `${d.label} · ${d.hebrew} (${short(w)})` : short(w); };
+/** הימים שנפתחו יחד באחרונה (למשל חג ושבת צמודים). */
+const latest = () => data.days.filter(d => d.opens === data.days[0].opens);
 const skipsOf = a => a.skips || [];
 /** שבתות קרובות שבהן כל הקבועים של בית הכנסת הודיעו שלא יגיעו, ואין מחליף. */
 function vacancies(list) {
   const regular = list.filter(a => a.status !== 'declined' && !a.only);
   if (!regular.length) return [];
-  return data.upcoming.filter(w => regular.every(a => skipsOf(a).includes(w)) && !list.some(a => a.only === w && a.status === 'confirmed'));
+  return data.upcoming.map(d => d.date).filter(w => regular.every(a => skipsOf(a).includes(w)) && !list.some(a => a.only === w && a.status === 'confirmed'));
 }
-const weekSelect = () => h('select', { ariaLabel: 'איזו שבת', onchange: e => { week = e.target.value; render(); } },
-  data.weeks.map(w => h('option', { value: w, textContent: weekLabel(w), selected: w === week })));
+function weekSelect() {
+  const recent = latest().slice().reverse();
+  const select = h('select', { ariaLabel: 'על איזה יום', onchange: e => { week = e.target.value; render(); } },
+    data.days.map(d => h('option', { value: d.date, textContent: weekLabel(d.date), selected: d.date === week })));
+  return h('div', { className: 'stack-plain' },
+    recent.length > 1 ? h('div', { className: 'sub' }, 'אפשר לדווח על כל אחד מהימים:') : '',
+    recent.length > 1 ? h('div', { className: 'tabs' }, recent.map(d => h('button', { ariaPressed: String(d.date === week), onclick: () => { week = d.date; render(); } }, d.label))) : '',
+    select);
+}
 const tel = p => h('a', { className: 'tel', href: 'tel:' + p.replace(/[^\d+]/g, '') }, p);
+
+/* ---------- דשבורד ---------- */
+
+function renderHome() {
+  const b = data.dashboard;
+  if (!b) return;
+  const stat = (n, t) => h('div', { className: 'stat' }, h('strong', null, String(n)), h('span', null, t));
+  const max = Math.max(1, ...b.days.map(d => d.goers));
+  const medals = ['🥇', '🥈', '🥉'];
+  const next = data.upcoming[0];
+  $('#home').replaceChildren(
+    h('h2', null, 'סיכום החודש האחרון'),
+    h('div', { className: 'stats' }, stat(b.totals.visits, 'הקהלות'), stat(b.totals.people, 'אנשים שהלכו'), stat(b.totals.participants, 'משתתפים')),
+    h('div', { className: 'card' }, h('h3', null, 'כמה הלכו בכל שבת וחג'),
+      b.days.map(d => h('div', { className: 'bar' },
+        h('div', { className: 'barhead' }, h('span', null, d.label, h('span', { className: 'sub' }, ' ' + short(d.date))), h('span', { className: 'sub' }, `${d.goers} הלכו · ${d.participants} משתתפים`)),
+        h('div', { className: 'track' }, h('div', { className: 'fill', style: `width:${100 * d.goers / max}%` }))))),
+    h('div', { className: 'card' }, h('h3', null, '🏆 המובילים בהקהלות'),
+      b.leaders.length ? b.leaders.map((l, i) => h('div', { className: 'row' }, h('span', null, (medals[i] || i + 1 + '.') + ' ', h('strong', null, l.name)), h('span', { className: 'sub' }, l.n === 1 ? 'פעם אחת' : l.n + ' פעמים')))
+        : h('p', null, 'עדיין אין דיווחים. מי יהיה הראשון?')),
+    h('div', { className: 'card' }, h('h3', null, 'מי הלך ואיפה'),
+      b.days.some(d => d.list.length) ? b.days.filter(d => d.list.length).map((d, i) => h('details', { open: i === 0 },
+          h('summary', null, d.label + ' · ' + d.hebrew),
+          d.list.map(p => h('div', { className: 'row' }, h('span', null, h('strong', null, p.shul), h('div', { className: 'sub' }, p.names.join(', '))), p.participants ? h('span', { className: 'sub' }, p.participants + ' משתתפים') : ''))))
+        : h('p', null, 'כאן יופיעו הדיווחים.')),
+    next ? h('p', { className: 'sub center' }, `הדיווח על ${next.label} ייפתח בצאת השבת או החג`) : '',
+    h('div', { className: 'entry' },
+      h('button', { className: 'primary', onclick: () => go('mine') }, data.me ? 'לדיווח האישי שלי (' + data.me.name + ')' : 'כניסה לדיווח האישי'),
+      h('button', { onclick: () => code ? go('admin') : enterAdmin() }, 'כניסה לניהול')));
+}
+function go(k) { tab = k; open = ''; scrollTo(0, 0); if (k === 'admin' || code) load(); else render(); }
 
 /* ---------- השיבוץ שלי ---------- */
 
@@ -144,7 +200,7 @@ function loginCard(askName) {
         phone = v.phone;
         const d = await call('login', { name: v.name });
         if (d.needName) { $('#mine').replaceChildren(loginCard(v.phone)); return; }
-        data = d; phone = d.me.phone; week = d.weeks[0]; localStorage.setItem('phone', phone); render();
+        data = d; phone = d.me.phone; week = ''; localStorage.setItem('phone', phone); render();
       } catch (e) { toast(e.message); }
     }) },
       h('input', { name: 'phone', type: 'tel', required: true, placeholder: 'מספר טלפון', autocomplete: 'tel', value: askName || '' }),
@@ -156,19 +212,25 @@ function loginCard(askName) {
 }
 
 function reportBox(a) {
-  if (a.only && a.only > data.weeks[0]) return h('div', { className: 'stack sub' }, 'הדיווח ייפתח אחרי השבת');
+  if (a.only && !past(a)) return h('div', { className: 'stack sub' }, 'הדיווח ייפתח במוצאי השבת או החג');
   const w = a.only || week;
-  if (skipsOf(a).includes(w)) return h('div', { className: 'stack sub' }, 'בשבת שנבחרה הודעת שלא תגיע');
+  if (skipsOf(a).includes(w)) return h('div', { className: 'stack sub' }, 'ביום שנבחר הודעת שלא תגיע');
   const r = data.reports.find(x => x.assignmentId === a.id && x.week === w);
   const key = 'report:' + a.id;
   if (r && open !== key) {
     return h('div', { className: 'stack' },
       h('div', { className: r.went ? 'done' : 'proposed' }, r.went ? '✓ דווח: הלכתי' + (r.participants ? ' · ' + r.participants + ' משתתפים' : '') : 'דווח: לא יצא'),
+      r.with && r.with.length ? h('div', { className: 'sub' }, 'יחד עם: ' + r.with.join(', ')) : '',
       r.note ? h('div', { className: 'sub' }, r.note) : '',
       h('button', { onclick: toggle(key) }, 'עריכת הדיווח'));
   }
+  const names = [...new Set(data.assignments.map(x => x.person))].filter(n => n !== data.me.name);
+  const others = h('input', { name: 'with', placeholder: 'מי עוד הלך איתך? (שמות, עם פסיק ביניהם)', value: r && r.with ? r.with.join(', ') : '' });
+  const add = h('select', { ariaLabel: 'הוספת שם מהרשימה', onchange: e => { others.value = [others.value.trim().replace(/,$/, ''), e.target.value].filter(Boolean).join(', '); e.target.value = ''; } },
+    h('option', { value: '', textContent: '+ הוספת שם מהרשימה' }), names.map(n => h('option', { value: n, textContent: n })));
   return h('form', { className: 'stack', onsubmit: onSubmit((v, e) =>
-      act('report', Object.assign(v, { id: a.id, week: w, went: e.submitter.value === 'yes' }), 'הדיווח נשמר. יישר כוח!')) },
+      act('report', Object.assign(v, { id: a.id, week: w, with: v.with.split(','), went: e.submitter.value === 'yes' }), 'הדיווח נשמר. יישר כוח!')) },
+    h('div', { className: 'sub' }, 'דיווח על ' + weekLabel(w)), others, add,
     h('input', { name: 'participants', type: 'number', min: 0, placeholder: 'כמה השתתפו? (לא חובה)', value: r && r.participants || '' }),
     h('textarea', { name: 'note', rows: 2, placeholder: 'הערות או משוב (לא חובה)', value: r ? r.note : '' }),
     h('div', { className: 'btns' }, h('button', { className: 'primary', value: 'yes' }, '✓ הלכתי'), h('button', { value: 'no' }, 'לא יצא')));
@@ -199,14 +261,14 @@ function leaveBox(a, s) {
   const remove = () => confirm('להסיר את ' + s.name + ' מהשיבוץ שלך' + (a.only ? '?' : ' לצמיתות?')) && act('release', { id: a.id });
   if (a.only) return h('div', { className: 'row' }, h('span', { className: 'sub' }, 'חד־פעמי: ' + weekLabel(a.only)), past(a) ? '' : h('button', { onclick: remove }, 'ביטול'));
   const key = 'leave:' + a.id;
-  const away = data.upcoming.filter(w => skipsOf(a).includes(w));
+  const away = data.upcoming.map(d => d.date).filter(w => skipsOf(a).includes(w));
   const box = h('div', { className: 'stack' },
     away.map(w => h('div', { className: 'row' }, h('span', { className: 'proposed' }, 'לא אגיע ב' + weekLabel(w)), h('button', { onclick: () => act('skip', { id: a.id, week: w, away: false }, 'בוטל, אתה משובץ') }, 'בכל זאת אגיע'))),
     h('button', { onclick: toggle(key) }, 'אני לא יכול ללכת…'));
   if (open === key) {
     box.append(h('form', { onsubmit: onSubmit(v => act('skip', { id: a.id, week: v.week }, 'עודכן. מישהו אחר יוכל להחליף')) },
-      h('label', { className: 'field' }, 'חד־פעמי, באיזו שבת?', h('select', { name: 'week' }, data.upcoming.map(w => h('option', { value: w, textContent: weekLabel(w) })))),
-      h('button', { className: 'primary' }, 'לא אגיע בשבת הזו'),
+      h('label', { className: 'field' }, 'חד־פעמי, מתי?', h('select', { name: 'week' }, data.upcoming.map(d => h('option', { value: d.date, textContent: weekLabel(d.date) })))),
+      h('button', { className: 'primary' }, 'לא אגיע ביום הזה'),
       h('button', { type: 'button', onclick: remove }, 'עזיבה קבועה של בית הכנסת')));
   }
   return box;
@@ -214,7 +276,7 @@ function leaveBox(a, s) {
 
 function renderMine() {
   if (!data.me) return $('#mine').replaceChildren(loginCard());
-  const list = data.assignments.filter(a => data.mine.includes(a.id) && a.status !== 'declined' && !(a.only && a.only < data.weeks[3]));
+  const list = data.assignments.filter(a => data.mine.includes(a.id) && a.status !== 'declined' && !stale(a));
   $('#mine').replaceChildren(
     h('p', null, 'שלום ' + data.me.name),
     list.some(a => a.status === 'confirmed') ? h('div', { className: 'card' }, h('div', { className: 'sub' }, 'הדיווח הוא על:'), weekSelect()) : '',
@@ -252,7 +314,7 @@ function shulCard(s, list) {
     card.append(h('form', { onsubmit: onSubmit(async v => { if (await act('join', { shulId: s.id, time: timeOf(v), only: v.only }, 'נרשם. תודה!')) { tab = 'mine'; render(); scrollTo(0, 0); } }) },
       h('label', { className: 'field' }, 'קבוע או חד־פעמי?', h('select', { name: 'only' },
         h('option', { value: '', textContent: 'קבוע, כל שבת' }),
-        data.upcoming.map(w => h('option', { value: w, textContent: 'חד־פעמי: ' + weekLabel(w), selected: w === pick })))),
+        data.upcoming.map(d => h('option', { value: d.date, textContent: 'חד־פעמי: ' + weekLabel(d.date), selected: d.date === pick })))),
       timeField(''), h('button', { className: 'primary' }, 'אישור')));
   }
   return card;
@@ -278,7 +340,7 @@ function renderList() {
 /* ---------- אחראי ---------- */
 
 const reportOf = a => data.reports.find(r => r.assignmentId === a.id && r.week === week);
-const whatsapp = a => 'https://wa.me/972' + a.phone.slice(1) + '?text=' + encodeURIComponent('שלום ' + a.person + ', הלכת השבת ל' + shulOf(a.shulId).name + '? נשמח לדיווח: ' + location.origin);
+const whatsapp = a => 'https://wa.me/972' + a.phone.slice(1) + '?text=' + encodeURIComponent('שלום ' + a.person + ', הלכת ל' + shulOf(a.shulId).name + ' (' + weekLabel(week) + ')? נשמח לדיווח: ' + location.origin);
 
 function weekCard() {
   const due = data.assignments.filter(a => a.status === 'confirmed' && (!a.only || a.only === week));
@@ -289,7 +351,7 @@ function weekCard() {
   const missing = active.filter(a => !reportOf(a));
   const people = data.reports.filter(r => r.week === week && r.went).reduce((n, r) => n + r.participants, 0);
   const row = (a, extra) => h('div', { className: 'row' }, h('span', null, h('strong', null, a.person), ' · ' + shulOf(a.shulId).name), extra);
-  return h('div', { className: 'card' }, h('h3', null, 'דיווחי השבוע'), weekSelect(),
+  return h('div', { className: 'card' }, h('h3', null, 'דיווחים'), weekSelect(),
     h('div', { className: 'sub' }, `${went.length} הלכו · ${no.length} לא יצא · ${missing.length} לא דיווחו · ${people} משתתפים`),
     went.concat(no).map(a => { const r = reportOf(a); return row(a, h('span', { className: r.went ? 'done' : 'proposed' }, r.went ? '✓ הלך' + (r.participants ? ' · ' + r.participants : '') : 'לא יצא', r.note ? h('div', { className: 'sub' }, r.note) : '')); }),
     away.map(a => row(a, h('span', { className: 'sub' }, 'הודיע שלא מגיע'))),
@@ -304,7 +366,7 @@ function adminShul(s) {
     (s.gabbaim || []).map(g => h('div', { className: 'sub' }, 'גבאי: ' + g.name + ' ', g.phone ? tel(g.phone) : '')),
     s.note ? h('div', { className: 'sub proposed' }, 'לבדיקה: ' + s.note) : '',
     data.assignments.filter(a => a.shulId === s.id).map(a => h('div', { className: 'row' },
-      h('div', null, h('strong', null, a.person), a.time ? ' · ' + a.time : '', h('div', { className: 'sub ' + a.status }, LABEL[a.status] + (a.only ? ' · חד־פעמי ' + short(a.only) : ''), skipsOf(a).filter(w => w > data.weeks[0]).map(w => ' · לא מגיע ' + short(w)))),
+      h('div', null, h('strong', null, a.person), a.time ? ' · ' + a.time : '', h('div', { className: 'sub ' + a.status }, LABEL[a.status] + (a.only ? ' · חד־פעמי ' + short(a.only) : ''), skipsOf(a).filter(w => !data.days.some(d => d.date === w)).map(w => ' · לא מגיע ' + short(w)))),
       h('div', { className: 'btns' }, a.phone ? tel(a.phone) : '',
         h('button', { onclick: () => act('adminStatus', { id: a.id, status: a.status === 'confirmed' ? 'proposed' : 'confirmed' }) }, a.status === 'confirmed' ? 'ביטול אישור' : 'אישור'),
         h('button', { onclick: () => confirm('למחוק את ' + a.person + '?') && act('adminDelete', { id: a.id }) }, 'מחיקה')))),
@@ -349,20 +411,21 @@ function exportCsv() {
     const list = data.assignments.filter(a => a.shulId === s.id);
     return (list.length ? list : [{}]).map(a => [s.name, s.area, s.address, a.person, a.time, LABEL[a.status] || 'פנוי', a.phone, a.only]);
   })]);
-  csv('divuchim.csv', [['שבת', 'שם', 'טלפון', 'בית כנסת', 'הלך', 'משתתפים', 'הערות'],
-    ...data.reports.map(r => [r.week, r.person, r.phone, shulOf(r.shulId).name, r.went ? 'כן' : 'לא', r.participants, r.note])]);
+  csv('divuchim.csv', [['תאריך', 'שם', 'טלפון', 'בית כנסת', 'הלך', 'משתתפים', 'יחד עם', 'הערות'],
+    ...data.reports.map(r => [r.week, r.person, r.phone, shulOf(r.shulId).name, r.went ? 'כן' : 'לא', r.participants, (r.with || []).join(', '), r.note])]);
 }
 const backup = () => download('hakhel-backup.json', 'application/json', JSON.stringify(data, null, 1));
 
 /* ---------- כללי ---------- */
 
 function render() {
-  if (data.weeks && !data.weeks.includes(week)) week = data.weeks[0];
-  const items = { mine: 'השיבוץ שלי', all: 'כל בתי הכנסת' };
-  if (code) items.admin = 'אחראי';
-  $('#nav').replaceChildren(...tabs(items, tab, k => { tab = k; open = ''; if (k === 'admin' || code) load(); else render(); }));
-  $('#quotes').hidden = tab !== 'mine' || !!data.me;
-  for (const k of ['mine', 'all', 'admin']) $('#' + k).hidden = k !== tab;
+  if (data.days && !data.days.some(d => d.date === week)) week = data.days[0].date;
+  const items = { home: 'ראשי', mine: 'השיבוץ שלי', all: 'כל בתי הכנסת' };
+  if (code) items.admin = 'ניהול';
+  $('#nav').replaceChildren(...tabs(items, tab, go));
+  $('#quotes').hidden = tab !== 'home';
+  for (const k of ['home', 'mine', 'all', 'admin']) $('#' + k).hidden = k !== tab;
+  if (tab === 'home') renderHome();
   if (tab === 'mine') renderMine();
   if (tab === 'all') renderList();
   if (tab === 'admin') renderAdmin();
@@ -376,13 +439,13 @@ async function load() {
     render();
   } catch (e) { $('#list').textContent = e.message; toast(e.message); }
 }
-$('#adminBtn').onclick = async () => {
+async function enterAdmin() {
   const c = prompt('קוד ניהול');
   if (!c) return;
   code = c;
   try { data = await call('adminState'); tab = 'admin'; open = ''; render(); scrollTo(0, 0); }
   catch (e) { code = ''; toast(e.message); }
-};
+}
 $('#q').oninput = renderList;
 load();
 </script>
