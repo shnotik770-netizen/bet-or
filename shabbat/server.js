@@ -143,6 +143,9 @@ http.createServer((req, res) => {
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
     return send(res, 200, 'text/html; charset=utf-8', fs.readFileSync(path.join(__dirname, 'public', 'index.html')));
   }
+  if (req.method === 'GET' && url === '/logo.png') {
+    return send(res, 200, 'image/png', fs.readFileSync(path.join(__dirname, 'public', 'logo.png')));
+  }
   const name = url.replace(/^\/api\//, '');
   if (req.method !== 'POST' || !url.startsWith('/api/') || !Object.prototype.hasOwnProperty.call(api, name)) {
     return json(res, 404, { error: 'לא נמצא' });

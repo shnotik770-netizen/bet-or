@@ -4,14 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>שבתות בבתי הכנסת · חב"ד עפולה</title>
+<link rel="icon" href="/logo.png">
+<title>הקהלת קהילות · חב"ד עפולה</title>
 <style>
-  :root { --bg:#f5f3ee; --card:#fff; --ink:#1f2a37; --ink2:#667085; --line:#e4e0d6; --main:#1f4e5f; --ok:#2e7d4f; --wait:#a86a12; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#14181d; --card:#1d232b; --ink:#eef1f4; --ink2:#9aa4b2; --line:#303844; --main:#4f98ad; --ok:#6cc48d; --wait:#e0a952; } }
+  :root { --bg:#f4f5fa; --card:#fff; --ink:#1d1f3d; --ink2:#62678a; --line:#dfe1ee; --main:#2c368f; --gold:#d58c0b; --ok:#2e7d4f; --wait:#a86a12; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12132a; --card:#1b1d3a; --ink:#eef0fb; --ink2:#a3a8cc; --line:#2f3260; --main:#6a76d6; --gold:#e8a62a; --ok:#6cc48d; --wait:#e0a952; } }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, "Segoe UI", Arial, sans-serif; }
   main { max-width:640px; margin:0 auto; padding:16px; }
-  h1 { font-size:1.4rem; margin:8px 0 2px; }
+  header { display:flex; align-items:center; gap:12px; background:linear-gradient(135deg,#2c368f,#3a3877); color:#fff; border-bottom:6px solid var(--gold); border-radius:16px; padding:14px; margin-bottom:14px; }
+  header p { margin:0; color:#e4e6f8; font-size:.92rem; }
+  header div { flex:1; }
+  header img { width:84px; height:84px; flex:none; align-self:flex-end; }
+  blockquote { margin:0 0 10px; padding:10px 14px; background:var(--card); border:1px solid var(--line); border-inline-start:4px solid var(--main); border-radius:12px; font-size:.95rem; }
+  cite { display:block; margin-top:4px; color:var(--ink2); font-size:.8rem; font-style:normal; }
+  h1 { font-size:1.4rem; margin:0 0 2px; }
   h2 { font-size:1rem; margin:22px 0 8px; color:var(--ink2); }
   p { margin:0 0 12px; color:var(--ink2); }
   input, select, button, textarea { font:inherit; color:inherit; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:var(--card); }
@@ -20,7 +27,7 @@
   button.primary { background:var(--main); border-color:var(--main); color:#fff; font-weight:600; }
   .tabs { display:flex; gap:8px; margin:8px 0; flex-wrap:wrap; }
   .tabs button[aria-pressed="true"] { border-color:var(--main); box-shadow:inset 0 0 0 1px var(--main); font-weight:600; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; border-inline-start:4px solid var(--gold); }
   .card h3 { margin:0; font-size:1.05rem; }
   .sub { color:var(--ink2); font-size:.85rem; }
   .row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 0 0; margin-top:9px; border-top:1px solid var(--line); flex-wrap:wrap; }
@@ -39,8 +46,21 @@
 </head>
 <body>
 <main>
-  <h1>שבתות בבתי הכנסת</h1>
-  <p>קהילת חב"ד עפולה. חפשו את השם שלכם או את בית הכנסת, ואשרו את השיבוץ.</p>
+  <header>
+    <div>
+      <h1>הקהלת קהילות</h1>
+      <p>שבתות בבתי הכנסת · קהילת חב"ד עפולה. חפשו את השם שלכם או את בית הכנסת, ואשרו את השיבוץ.</p>
+    </div>
+    <img src="/logo.png" alt="מטה הקהלת קהילות העולמי">
+  </header>
+  <blockquote>
+    "אם אכן, היו כולם יוצאים לאחר ההתוועדות והיו הולכים להפיץ את המעיינות, לחזור דא"ח בבתי כנסיות ובישיבות, הי' המשיח כבר מגיע! וכשיעשו זאת יבוא משיח תיכף ומיד!"
+    <cite>הרבי, ה' טבת תשכ"ה</cite>
+  </blockquote>
+  <blockquote>
+    "עשה לך קהלות גדולות ודרוש לפניהם ברבים... להקהיל קהלות בכל שבת ושבת"
+    <cite>ילקוט שמעוני, ריש פרשת ויקהל</cite>
+  </blockquote>
   <input id="q" type="search" placeholder="חיפוש לפי שם או בית כנסת" aria-label="חיפוש">
   <div class="tabs" id="filters"></div>
   <div id="admin" hidden></div>
