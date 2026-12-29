@@ -610,12 +610,9 @@
 <dialog id="rulesDlg" class="rules-dlg">
   <form method="dialog" id="rulesForm">
     <div class="rules-icons" aria-hidden="true"><svg><use href="#i-heart"/></svg></div>
-    <h3>שימי לב!</h3>
-    <p class="rules-main">מחובתך לדאוג שבית אור נשאר מסודר!</p>
-    <ul class="rules-list">
-      <li>הפופים, הספרים, השולחנות, הכיסאות – במקום!</li>
-      <li>הבנות לא מכניסות אוכל</li>
-    </ul>
+    <h3 id="rulesTitle"></h3>
+    <p class="rules-main" id="rulesMain"></p>
+    <ul class="rules-list" id="rulesList"></ul>
     <label class="check" id="rulesOffWrap" hidden><input type="checkbox" id="rulesOff"> אל תזכירו לי בפעם הבאה</label>
     <div class="dlg-actions"><button class="btn primary" value="ok" id="rulesOk">אישור ✓</button></div>
   </form>
@@ -1134,7 +1131,8 @@
       store.set('beitor.classes', JSON.stringify([className].concat(classes.filter(c => c !== className)).slice(0, 8)));
       $('bookDlg').close();
       toast(pending.wait ? 'נוספת לרשימת ההמתנה ⏳' : (S.adminCode ? 'השיבוץ נקלט ✓' : 'השתבצת בהצלחה! נתראה בבית אור ✨'));
-      const showRules = !pending.wait && !S.adminCode && S.me && !S.me.rulesOff;
+      const rp = S.data.config.rulesPopup;
+      const showRules = !pending.wait && !S.adminCode && S.me && !S.me.rulesOff && (!rp || rp.enabled);
       return refresh().then(() => { if (showRules) openRules(); });
     }).catch(e => {
       $('bookSubmit').disabled = false;
@@ -1144,7 +1142,21 @@
   });
 
   /* ----- "Keep Beit Or tidy" popup after booking; from the 3rd time it can be turned off ----- */
+  /** Fill the popup with the admin's text (also used for the preview in the admin settings). */
+  function fillRules(rp) {
+    rp = rp || {};
+    $('rulesTitle').textContent = rp.title || '';
+    $('rulesTitle').hidden = !rp.title;
+    $('rulesMain').textContent = rp.main || '';
+    $('rulesMain').hidden = !rp.main;
+    fill($('rulesList'), (rp.items || []).map(x => h('li', null, x)));
+    $('rulesList').hidden = !(rp.items || []).length;
+    $('rulesOk').textContent = rp.button || 'אישור ✓';
+  }
+  let rulesPreview = false;
   function openRules() {
+    rulesPreview = false;
+    fillRules(S.data.config.rulesPopup);
     $('rulesOffWrap').hidden = (S.me.rulesShown || 0) < 2;
     $('rulesOff').checked = false;
     $('rulesDlg').showModal();
@@ -1154,6 +1166,7 @@
     ev.preventDefault();
     const off = !$('rulesOffWrap').hidden && $('rulesOff').checked;
     $('rulesDlg').close();
+    if (rulesPreview) return;
     call('ackRules', { off: off }).then(r => { if (S.me) { S.me.rulesShown = r.rulesShown; S.me.rulesOff = r.rulesOff; } }).catch(() => {});
   });
 
@@ -1622,6 +1635,7 @@
       { key: 'ahead', title: 'הרשמה מראש', c: 'cream', sum: (st.daysAhead || A.defaultDaysAhead) + ' ימים קדימה', render: aheadSection },
       { key: 'limit', title: 'מגבלת שעות שבועית', c: 'slate', sum: st.weeklyLimit ? st.weeklyLimit + ' שעות לכל מורה' : 'ללא הגבלה', render: limitSection },
       { key: 'blocks', title: 'חסימת שעות ביום', c: 'rose', sum: upcomingBlocks ? (upcomingBlocks === 1 ? 'יום אחד עם חסימות' : upcomingBlocks + ' ימים עם חסימות') : 'אין חסימות', render: () => renderBlocksPanel(A) },
+      { key: 'rules', title: 'חלונית אחרי השתבצות', c: 'rose', sum: st.rulesPopup && st.rulesPopup.enabled === false ? 'כבויה' : 'מופעלת', render: rulesSection },
       { key: 'quiz', title: 'רשימות בשאלון המשוב', c: 'mist', sum: (st.quizLists ? st.quizLists.activities.length + ' פעילויות · ' + st.quizLists.aids.length + ' עזרים' : ''), render: quizListsSection },
       { key: 'vacations', title: 'ימי חופש', c: 'olive', sum: upcomingVac ? (upcomingVac === 1 ? 'חופשה קרובה אחת' : upcomingVac + ' חופשות קרובות') : 'לא הוגדרו', render: vacationsSection },
     ];
@@ -1680,6 +1694,35 @@
       return section('מגבלת שעות שבועית', 'כמה שעות כל מורה יכולה להשתבץ בכל שבוע. ריק = ללא הגבלה. אפשר לקבוע מגבלה אחרת למורה מסוימת ברשימת המורות (עריכה). ההנהלה יכולה לשבץ גם מעבר למגבלה.',
         h('label', { style: 'max-width:220px' }, 'שעות בשבוע לכל מורה', wl),
         () => save({ weeklyLimit: wl.value.trim() }, 'המגבלה נשמרה'));
+    }
+
+    function rulesSection() {
+      const R = st.rulesPopup || {};
+      const on = h('input', { type: 'checkbox' }); on.checked = R.enabled !== false;
+      const title = h('input', { maxlength: 60, value: R.title || '' });
+      const main = h('input', { maxlength: 300, value: R.main || '' });
+      const items = h('textarea', { rows: 4 }, (R.items || []).join('\n'));
+      const button = h('input', { maxlength: 40, value: R.button || '' });
+      const reset = h('input', { type: 'checkbox' });
+      const current = () => ({
+        enabled: on.checked, title: title.value.trim(), main: main.value.trim(),
+        items: items.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean), button: button.value.trim(),
+      });
+      const offCount = A.teachers.filter(t => t.rulesOff).length;
+      return section('חלונית אחרי השתבצות', 'החלונית שקופצת למורה מיד אחרי שהיא משתבצת. מהפעם השלישית המורה יכולה לסמן "אל תזכירו לי". מנהלת שמשבצת מורה לא רואה אותה.',
+        h('div', { style: 'display:flex;flex-direction:column;gap:12px' },
+          h('label', { class: 'check' }, on, ' להציג את החלונית'),
+          h('label', null, 'כותרת', title),
+          h('label', null, 'שורה מודגשת', main),
+          h('label', null, 'כללים (כל כלל בשורה נפרדת)', items),
+          h('label', { style: 'max-width:260px' }, 'טקסט הכפתור', button),
+          h('label', { class: 'check' }, reset, ' להציג שוב לכל המורות, גם לאלה שסימנו "אל תזכירו לי"',
+            offCount ? h('span', { class: 'hint' }, ' (כרגע ' + (offCount === 1 ? 'מורה אחת' : offCount + ' מורות') + ')') : null),
+          h('div', null, h('button', {
+            class: 'btn small', type: 'button',
+            onclick: () => { rulesPreview = true; fillRules(current()); $('rulesOffWrap').hidden = true; $('rulesDlg').showModal(); },
+          }, '👁 תצוגה מקדימה'))),
+        () => save({ rulesPopup: current(), resetRules: reset.checked }, reset.checked ? 'נשמר, והחלונית תוצג שוב לכולן' : 'החלונית נשמרה'));
     }
 
     function quizListsSection() {

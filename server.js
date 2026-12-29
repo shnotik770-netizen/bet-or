@@ -59,6 +59,14 @@ db.settings = Object.assign({
   // שיעורים חסומים ביום מסוים: { id, date, lessons: [3, 4], name }
   blockedSlots: [],
   // רשימות התשובות בשאלון המשוב (ההנהלה עורכת)
+  // החלונית שקופצת למורה אחרי השתבצות (ההנהלה עורכת ויכולה לכבות)
+  rulesPopup: {
+    enabled: true,
+    title: 'שימי לב!',
+    main: 'מחובתך לדאוג שבית אור נשאר מסודר!',
+    items: ['הפופים, הספרים, השולחנות, הכיסאות – במקום!', 'הבנות לא מכניסות אוכל'],
+    button: 'אישור ✓',
+  },
   quizLists: {
     activities: ['תחנות', 'חושים', 'תנועה', 'יצירה', 'שיח ודיון', 'משחק', 'דרמה', 'ניסוי וחקר', 'קריאה וסיפור', 'מוזיקה'],
     goals: ['למידת תוכן חדש', 'חזרה וחיזוק', 'העמקה ערכית־רגשית', 'גיבוש כיתתי', 'הכנה לחג או לפרשה'],
@@ -381,7 +389,7 @@ function adminData() {
   const from = addDays(w.today, -CONFIG.FEEDBACK_DAYS);
   return {
     today: w.today,
-    teachers: db.teachers.map(t => ({ id: t.id, name: t.name, phone: t.phone, active: t.active, weeklyLimit: t.weeklyLimit || 0 })),
+    teachers: db.teachers.map(t => ({ id: t.id, name: t.name, phone: t.phone, active: t.active, weeklyLimit: t.weeklyLimit || 0, rulesOff: !!t.rulesOff })),
     settings: db.settings,
     lessonCount: maxLessons(),
     lessonsByDay: lessonsPerDay(),
@@ -454,6 +462,7 @@ const api = {
         blockedSlots: blockedBetween(w.start, w.end),
         ai: ai.enabled(),
         quiz: db.settings.quizLists,
+        rulesPopup: db.settings.rulesPopup,
       },
       teachers: ctx.admin ? db.teachers.filter(t => t.active).map(t => ({ id: t.id, name: t.name })) : [],
       bookings: weekBookings.map(b => publicBooking(b, ctx)),
@@ -738,6 +747,21 @@ const api = {
       db.settings.endDate = endDate;
     }
     if (req.weeklyLimit !== undefined) db.settings.weeklyLimit = parseLimit(req.weeklyLimit);
+    if (req.rulesPopup && typeof req.rulesPopup === 'object') {
+      const r = req.rulesPopup;
+      const items = (Array.isArray(r.items) ? r.items : []).map(x => clean(x, 200)).filter(Boolean).slice(0, 10);
+      const next = {
+        enabled: r.enabled !== false,
+        title: clean(r.title, 60),
+        main: clean(r.main, 300),
+        items,
+        button: clean(r.button, 40) || 'אישור',
+      };
+      if (next.enabled && !next.title && !next.main && !items.length) fail('החלונית ריקה – כתבי בה משהו או כבי אותה');
+      db.settings.rulesPopup = next;
+      // "להציג שוב לכולן" – גם למורות שביקשו לא להזכיר להן
+      if (req.resetRules) db.teachers.forEach(t => { t.rulesShown = 0; t.rulesOff = false; });
+    }
     if (req.quizLists && typeof req.quizLists === 'object') {
       const next = {};
       ['activities', 'goals', 'aids'].forEach(k => {
