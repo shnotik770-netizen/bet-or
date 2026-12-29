@@ -286,6 +286,21 @@
   .stat b { display: block; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; font-family: "Rubik", sans-serif; }
   .stat span { font-size: 13px; color: var(--ink-2); }
   details summary { cursor: pointer; color: var(--teal); font-weight: 700; margin-top: 14px; }
+  .rules-dlg form { text-align: center; align-items: center; }
+  .rules-dlg h3 { font-size: 28px; }
+  .rules-icons svg { width: 54px; height: 54px; }
+  .rules-main { margin: 0; font-size: 17px; font-weight: 700; color: var(--berry-strong); }
+  .rules-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  .rules-list li { background: var(--wood-soft); border-radius: 12px; padding: 10px 14px; font-weight: 600; }
+  .rules-dlg .dlg-actions { justify-content: center; width: 100%; }
+  .rules-dlg .btn { min-width: 160px; }
+  .stats-head { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 12px; }
+  .stats-head .seg { flex: 0 0 auto; min-width: 240px; }
+  tr.pick-row { cursor: pointer; }
+  tr.pick-row:hover td { background: var(--surface-2); }
+  tr.pick-row.on td { background: color-mix(in srgb, var(--c-powder) 22%, var(--surface)); }
+  .bar { height: 8px; border-radius: 999px; background: var(--teal); min-width: 2px; }
+  .hist { margin-top: 14px; border-top: 6px solid var(--c-powder); }
   .remind { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; background: var(--wood-soft); border: 1.5px solid var(--wood-line); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 16px; }
   .remind .r-text { flex: 1 1 260px; }
   .remind .r-more { color: var(--ink-2); font-size: 13px; }
@@ -591,6 +606,21 @@
   </form>
 </dialog>
 
+<!-- Space rules: shown after a teacher books -->
+<dialog id="rulesDlg" class="rules-dlg">
+  <form method="dialog" id="rulesForm">
+    <div class="rules-icons" aria-hidden="true"><svg><use href="#i-heart"/></svg></div>
+    <h3>שימי לב!</h3>
+    <p class="rules-main">מחובתך לדאוג שבית אור נשאר מסודר!</p>
+    <ul class="rules-list">
+      <li>הפופים, הספרים, השולחנות, הכיסאות – במקום!</li>
+      <li>הבנות לא מכניסות אוכל</li>
+    </ul>
+    <label class="check" id="rulesOffWrap" hidden><input type="checkbox" id="rulesOff"> אל תזכירו לי בפעם הבאה</label>
+    <div class="dlg-actions"><button class="btn primary" value="ok" id="rulesOk">אישור ✓</button></div>
+  </form>
+</dialog>
+
 <!-- Admin login -->
 <dialog id="adminDlg">
   <form method="dialog" id="adminForm">
@@ -762,6 +792,8 @@
     settingsOpen: null,
     adminFilter: { teacher: '', range: 'upcoming' },
     fbAdmin: { teacher: '', selected: {} },
+    stats: null,
+    statsView: { by: 'teacher', range: 'all', sel: '' },
     suggestions: null,
   };
 
@@ -1102,12 +1134,27 @@
       store.set('beitor.classes', JSON.stringify([className].concat(classes.filter(c => c !== className)).slice(0, 8)));
       $('bookDlg').close();
       toast(pending.wait ? 'נוספת לרשימת ההמתנה ⏳' : (S.adminCode ? 'השיבוץ נקלט ✓' : 'השתבצת בהצלחה! נתראה בבית אור ✨'));
-      return refresh();
+      const showRules = !pending.wait && !S.adminCode && S.me && !S.me.rulesOff;
+      return refresh().then(() => { if (showRules) openRules(); });
     }).catch(e => {
       $('bookSubmit').disabled = false;
       toast(errMsg(e), true);
       if (/תפוסה/.test(errMsg(e))) { $('bookDlg').close(); refresh(); }
     });
+  });
+
+  /* ----- "Keep Beit Or tidy" popup after booking; from the 3rd time it can be turned off ----- */
+  function openRules() {
+    $('rulesOffWrap').hidden = (S.me.rulesShown || 0) < 2;
+    $('rulesOff').checked = false;
+    $('rulesDlg').showModal();
+  }
+  $('rulesDlg').addEventListener('cancel', (ev) => ev.preventDefault());
+  $('rulesForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const off = !$('rulesOffWrap').hidden && $('rulesOff').checked;
+    $('rulesDlg').close();
+    call('ackRules', { off: off }).then(r => { if (S.me) { S.me.rulesShown = r.rulesShown; S.me.rulesOff = r.rulesOff; } }).catch(() => {});
   });
 
   function leaveWait(id) {
@@ -1463,12 +1510,13 @@
     const A = S.adminData, root = $('adminView');
     if (!A) { fill(root, h('div', { class: 'loading' }, 'טוען…')); return; }
     const tabs = h('div', { class: 'admin-tabs', role: 'tablist' },
-      [['teachers', 'מורות וטלפונים'], ['settings', 'תאריכים וימי חופש'], ['series', 'שיבוצים קבועים'], ['bookings', 'כל השיבוצים'], ['feedback', 'משובים']].map(t => h('button', {
+      [['teachers', 'מורות וטלפונים'], ['settings', 'תאריכים וימי חופש'], ['series', 'שיבוצים קבועים'], ['bookings', 'כל השיבוצים'], ['stats', 'נתונים'], ['feedback', 'משובים']].map(t => h('button', {
         type: 'button', role: 'tab', 'aria-selected': String(S.adminTab === t[0]),
-        onclick: () => { S.adminTab = t[0]; renderAdmin(); },
+        onclick: () => { S.adminTab = t[0]; if (t[0] === 'stats') S.stats = null; renderAdmin(); },
       }, t[1])));
     const body = S.adminTab === 'teachers' ? renderTeachersAdmin(A) : S.adminTab === 'settings' ? renderSettingsAdmin(A)
-      : S.adminTab === 'series' ? renderSeriesAdmin(A) : S.adminTab === 'feedback' ? renderFeedbackAdmin(A) : renderBookingsAdmin(A);
+      : S.adminTab === 'series' ? renderSeriesAdmin(A) : S.adminTab === 'feedback' ? renderFeedbackAdmin(A)
+      : S.adminTab === 'stats' ? renderStatsAdmin(A) : renderBookingsAdmin(A);
     fill(root, tabs, body);
   }
 
@@ -1879,6 +1927,88 @@
               h('button', { class: 'link danger', type: 'button', onclick: () => del([b.id], 'יימחק המשוב של ' + b.teacher + ' מ' + fmtLong(b.date) + '.') }, 'מחיקה'))));
         }))))
         : h('p', { class: 'empty-msg' }, 'אין משובים.')));
+  }
+
+  /** Class names written in different ways ("ה׳1", "ה'1", "ה 1") count as one class. */
+  function classKey(name) { return String(name || '').replace(/[׳'"״`\s.\-]/g, ''); }
+
+  function renderStatsAdmin(A) {
+    if (!S.stats) {
+      call('adminStats').then(d => { S.stats = d; if (S.adminTab === 'stats') renderAdmin(); }).catch(e => toast(errMsg(e), true));
+      return h('div', { class: 'panel' }, h('p', { class: 'loading' }, 'טוען נתונים…'));
+    }
+    const V = S.statsView, today = S.stats.today;
+    const lessons = (S.data && S.data.config.lessons) || [];
+    const ranges = [['all', 'מאז ומעולם'], ['period', 'תקופת הפעילות הנוכחית'], ['month', 'החודש הנוכחי'], ['30', '30 הימים האחרונים']];
+    const from = V.range === '30' ? addDays(today, -30) : V.range === 'month' ? today.slice(0, 8) + '01'
+      : V.range === 'period' ? (A.settings.startDate || '') : '';
+    const to = V.range === 'period' ? (A.settings.endDate || '') : (V.range === 'all' ? '' : today);
+    const rows = S.stats.bookings.filter(b => (!from || b.date >= from) && (!to || b.date <= to));
+
+    // Group by teacher or by class.
+    const groups = new Map();
+    const add = (key, label) => { if (!groups.has(key)) groups.set(key, { key: key, label: label, labels: {}, list: [] }); return groups.get(key); };
+    if (V.by === 'teacher') A.teachers.forEach(t => add(t.name, t.name));
+    rows.forEach(b => {
+      const g = V.by === 'teacher' ? add(b.teacher, b.teacher) : add(classKey(b.className) || '—', b.className || '—');
+      g.list.push(b);
+      g.labels[b.className] = (g.labels[b.className] || 0) + 1;
+    });
+    const list = Array.from(groups.values()).map(g => {
+      if (V.by === 'class') g.label = Object.keys(g.labels).sort((a, b) => g.labels[b] - g.labels[a])[0] || g.label;
+      const held = g.list.filter(b => b.date <= today);
+      return Object.assign(g, {
+        total: g.list.length, held: held.length, upcoming: g.list.length - held.length,
+        fb: held.filter(b => b.hasFeedback).length, last: held.length ? held[0].date : '',
+        others: Array.from(new Set(g.list.map(b => V.by === 'teacher' ? classKey(b.className) : b.teacher))).length,
+      });
+    }).sort((a, b) => b.total - a.total || a.label.localeCompare(b.label, 'he'));
+    const max = Math.max.apply(null, list.map(g => g.total).concat([1]));
+    const sel = list.find(g => g.key === V.sel);
+
+    const seg = h('div', { class: 'seg', role: 'tablist' }, [['teacher', 'לפי מורה'], ['class', 'לפי כיתה']].map(x => h('button', {
+      type: 'button', role: 'tab', 'aria-selected': String(V.by === x[0]), onclick: () => { V.by = x[0]; V.sel = ''; renderAdmin(); },
+    }, x[1])));
+    const rangeSel = h('select', { onchange: (e) => { V.range = e.target.value; renderAdmin(); } }, ranges.map(r => h('option', { value: r[0] }, r[1])));
+    rangeSel.value = V.range;
+    const who = V.by === 'teacher' ? 'מורה' : 'כיתה';
+
+    return h('div', null,
+      h('div', { class: 'panel' },
+        h('h2', null, V.by === 'teacher' ? 'שיבוצים לפי מורה' : 'שיבוצים לפי כיתה'),
+        h('p', { class: 'muted' }, 'לחיצה על שורה מציגה את ההיסטוריה המלאה. "התקיימו" כולל שיעורים עד היום, "עתידיים" את השיבוצים הקרובים.'),
+        h('div', { class: 'stats-head' }, seg, h('label', { style: 'flex:0 1 240px' }, 'טווח', rangeSel)),
+        V.range === 'period' && !A.settings.startDate ? h('p', { class: 'notice' }, 'לא הוגדרה תקופת פעילות, ולכן מוצגים כל השיבוצים. אפשר להגדיר אותה ב"תאריכים וימי חופש".') : null,
+        list.length ? h('div', { class: 'table-wrap' }, h('table', null,
+          h('thead', null, h('tr', null, [who, 'סה״כ', '', 'התקיימו', 'עתידיים', 'עם משוב', V.by === 'teacher' ? 'כיתות' : 'מורות', 'שיעור אחרון'].map(x => h('th', null, x)))),
+          h('tbody', null, list.map(g => h('tr', {
+            class: 'pick-row' + (g.key === V.sel ? ' on' : ''), tabindex: 0,
+            onclick: () => { V.sel = V.sel === g.key ? '' : g.key; renderAdmin(); },
+            onkeydown: (e) => { if (e.key === 'Enter') { V.sel = V.sel === g.key ? '' : g.key; renderAdmin(); } },
+          },
+            h('td', null, h('strong', null, g.label)),
+            h('td', { class: 'num' }, h('b', null, g.total)),
+            h('td', { style: 'width:22%' }, h('div', { class: 'bar', style: 'width:' + Math.round(g.total / max * 100) + '%' + (g.total ? '' : ';background:transparent') })),
+            h('td', { class: 'num' }, g.held),
+            h('td', { class: 'num' }, g.upcoming),
+            h('td', { class: 'num' }, g.held ? g.fb + ' (' + Math.round(g.fb / g.held * 100) + '%)' : '—'),
+            h('td', { class: 'num' }, g.others || '—'),
+            h('td', { style: 'white-space:nowrap' }, g.last ? dateEl(g.last) : h('span', { class: 'hint' }, '—')))))))
+          : h('p', { class: 'empty-msg' }, 'אין שיבוצים בטווח הזה.')),
+      sel ? h('div', { class: 'panel hist' },
+        h('div', { class: 'head-row' },
+          h('h2', null, 'ההיסטוריה של ' + sel.label, h('span', { class: 'hint' }, '  (' + sel.total + ' שיבוצים)')),
+          h('button', { class: 'btn small', type: 'button', onclick: () => { V.sel = ''; renderAdmin(); } }, 'סגירה')),
+        sel.list.length ? h('div', { class: 'table-wrap' }, h('table', null,
+          h('thead', null, h('tr', null, ['תאריך', 'שעה', V.by === 'teacher' ? 'כיתה' : 'מורה', 'נושא', 'משוב', ''].map(x => h('th', null, x)))),
+          h('tbody', null, sel.list.map(b => h('tr', { class: b.date > today ? '' : '' },
+            h('td', { style: 'white-space:nowrap' }, dateEl(b.date), b.date > today ? h('span', { class: 'hint' }, ' · עתידי') : null),
+            h('td', null, lessonById(lessons, b.lesson).name),
+            h('td', null, V.by === 'teacher' ? b.className : b.teacher),
+            h('td', null, b.topic || h('span', { class: 'hint' }, '—')),
+            h('td', null, b.hasFeedback ? '✓' : (b.date <= today ? h('span', { class: 'hint' }, 'אין') : '')),
+            h('td', null, b.fixed ? h('span', { class: 'fixed-tag' }, 'קבוע') : null))))))
+          : h('p', { class: 'empty-msg' }, 'אין שיבוצים בטווח הזה.')) : null);
   }
 
   function renderBookingsAdmin(A) {

@@ -440,7 +440,10 @@ const api = {
     // Bookings made before a change to the number of lessons stay visible, so the grid covers them too.
     const weekBookings = db.bookings.filter(b => b.date >= w.start && b.date <= w.end);
     return {
-      me: ctx.teacher ? { id: ctx.teacher.id, name: ctx.teacher.name, weeklyLimit: weeklyLimitOf(ctx.teacher) } : null,
+      me: ctx.teacher ? {
+        id: ctx.teacher.id, name: ctx.teacher.name, weeklyLimit: weeklyLimitOf(ctx.teacher),
+        rulesShown: ctx.teacher.rulesShown || 0, rulesOff: !!ctx.teacher.rulesOff,
+      } : null,
       admin: ctx.admin,
       guest: !ctx.teacher && !ctx.admin,
       window: w,
@@ -459,6 +462,19 @@ const api = {
       notices: ctx.teacher ? db.notices.filter(n => n.teacherId === ctx.teacher.id && !n.read).map(n => ({ id: n.id, text: n.text, createdAt: n.createdAt })) : [],
       calendar: await getCalendar(w.start, w.end),
     };
+  },
+
+  /**
+   * המורה אישרה את חלונית "שימי לב – לשמור על בית אור מסודר" שקופצת אחרי שיבוץ.
+   * off: "אל תזכירו לי" – אפשרי מהפעם השלישית שהחלונית מוצגת.
+   */
+  ackRules(ctx, req) {
+    requireTeacher(ctx);
+    const t = ctx.teacher;
+    t.rulesShown = (t.rulesShown || 0) + 1;
+    if (req && req.off && t.rulesShown >= 3) t.rulesOff = true;
+    save();
+    return { rulesShown: t.rulesShown, rulesOff: !!t.rulesOff };
   },
 
   /** הצטרפות לרשימת ההמתנה של שיעור תפוס. */
@@ -869,6 +885,16 @@ const api = {
     db.series = db.series.filter(s => s !== x);
     save();
     return adminData();
+  },
+
+  /** כל השיבוצים מאז ומעולם, לנתונים לפי מורה ולפי כיתה. */
+  adminStats(ctx) {
+    requireAdmin(ctx);
+    return {
+      today: windowNow().today,
+      bookings: db.bookings.map(b => Object.assign(publicBooking(b, null), { teacherId: b.teacherId }))
+        .sort((a, b) => (b.date + b.lesson).localeCompare(a.date + a.lesson)),
+    };
   },
 
   /** סימון בקשת טיפול במרחב כ"טופל" (או החזרה ל"פתוח"). */
